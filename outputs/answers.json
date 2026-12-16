@@ -1,0 +1,182 @@
+[
+  {
+    "question_id": "q01",
+    "answer": "[PERSON], [PERPART]",
+    "cited_review_ids": [
+      "imdb_01499",
+      "imdb_16958",
+      "imdb_06268"
+    ],
+    "abstained": false
+  },
+  {
+    "question_id": "q02",
+    "answer": "It's not funny.",
+    "cited_review_ids": [
+      "imdb_12987",
+      "imdb_09699",
+      "imdb_21759"
+    ],
+    "abstained": false
+  },
+  {
+    "question_id": "q03",
+    "answer": "tacked-on",
+    "cited_review_ids": [
+      "imdb_09466",
+      "imdb_17926",
+      "imdb_11026"
+    ],
+    "abstained": false
+  },
+  {
+    "question_id": "q04",
+    "answer": "It's a pity.",
+    "cited_review_ids": [
+      "imdb_12987",
+      "imdb_09699",
+      "imdb_21759"
+    ],
+    "abstained": false
+  },
+  {
+    "question_id": "q05",
+    "answer": "A Classic is something that everybody wants to have read but nobody wants to read. A Classic and a classic are both great. [imdb_01589]",
+    "cited_review_ids": [
+      "imdb_24301",
+      "imdb_23180",
+      "imdb_01589"
+    ],
+    "abstained": false
+  },
+  {
+    "question_id": "q06",
+    "answer": "It's not worth the money.",
+    "cited_review_ids": [
+      "imdb_17743",
+      "imdb_12987",
+      "imdb_09649"
+    ],
+    "abstained": false
+  },
+  {
+    "question_id": "q07",
+    "answer": "shallow and uninteresting",
+    "cited_review_ids": [
+      "imdb_12607",
+      "imdb_01981",
+      "imdb_06937"
+    ],
+    "abstained": false
+  },
+  {
+    "question_id": "q08",
+    "answer": "This anime greatly disappointed me because it removed the comedy and high quality action of the manga and OVA. What it left behind was merely a husk of what it could have been.",
+    "cited_review_ids": [
+      "imdb_08786",
+      "imdb_12313",
+      "imdb_09791"
+    ],
+    "abstained": false
+  },
+  {
+    "question_id": "q09",
+    "answer": "The acting is a bit sloppy and the plot is stale.",
+    "cited_review_ids": [
+      "imdb_14428",
+      "imdb_11368",
+      "imdb_15976"
+    ],
+    "abstained": false
+  },
+  {
+    "question_id": "q10",
+    "answer": "It is a bad movie.",
+    "cited_review_ids": [
+      "imdb_12987",
+      "imdb_09699",
+      "imdb_11074"
+    ],
+    "abstained": false
+  },
+  {
+    "question_id": "q11",
+    "answer": "The special effects are a bit cheesy, but the visuals are surprisingly good.",
+    "cited_review_ids": [
+      "imdb_05386",
+      "imdb_06420",
+      "imdb_00485"
+    ],
+    "abstained": false
+  },
+  {
+    "question_id": "q12",
+    "answer": "It's a pity that the movie is a waste of time.",
+    "cited_review_ids": [
+      "imdb_12987",
+      "imdb_09699",
+      "imdb_21759"
+    ],
+    "abstained": false
+  },
+  {
+    "question_id": "q13",
+    "answer": "Because they were trying to make a movie that was cheesiest and stupidest.",
+    "cited_review_ids": [
+      "imdb_12487",
+      "imdb_07709",
+      "imdb_06937"
+    ],
+    "abstained": false
+  },
+  {
+    "question_id": "q14",
+    "answer": "a great film",
+    "cited_review_ids": [
+      "imdb_19550",
+      "imdb_21531",
+      "imdb_23187"
+    ],
+    "abstained": false
+  },
+  {
+    "question_id": "q15",
+    "answer": "a bad movie",
+    "cited_review_ids": [
+      "imdb_12987",
+      "imdb_06394",
+      "imdb_09699"
+    ],
+    "abstained": false
+  },
+  {
+    "question_id": "q16",
+    "answer": "I don't have enough evidence in the indexed reviews to answer that.",
+    "cited_review_ids": [],
+    "abstained": true
+  },
+  {
+    "question_id": "q17",
+    "answer": "I don't have enough evidence in the indexed reviews to answer that.",
+    "cited_review_ids": [],
+    "abstained": true
+  },
+  {
+    "question_id": "q18",
+    "answer": "I don't have enough evidence in the indexed reviews to answer that.",
+    "cited_review_ids": [],
+    "abstained": true
+  },
+  {
+    "question_id": "q19",
+    "answer": "I don't have enough evidence in the indexed reviews to answer that.",
+    "cited_review_ids": [],
+    "abstained": true
+  },
+  {
+    "question_id": "q20",
+    "answer": "I don't have enough evidence in the indexed reviews to answer that.",
+    "cited_review_ids": [],
+    "abstained": true
+  }
+]

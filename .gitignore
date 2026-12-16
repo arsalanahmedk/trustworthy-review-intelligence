@@ -1,0 +1,8 @@
+.venv/
+.hf/
+.tmp/
+.pipcache/
+data/
+__pycache__/
+*.pyc
+run*.log

@@ -1,0 +1,848 @@
+{
+  "dataset": {
+    "name": "IMDb movie reviews (Maas et al. 2011) via Hugging Face stanfordnlp/imdb, official train split",
+    "subset": 4000,
+    "splits": {
+      "train": {
+        "n": 3200,
+        "positive": 1600,
+        "negative": 1600,
+        "mean_words": 231.7740625
+      },
+      "valid": {
+        "n": 400,
+        "positive": 200,
+        "negative": 200,
+        "mean_words": 244.57
+      },
+      "test": {
+        "n": 400,
+        "positive": 200,
+        "negative": 200,
+        "mean_words": 245.1775
+      }
+    },
+    "seed": 42
+  },
+  "models": {
+    "lexicon": {
+      "test": {
+        "accuracy": 0.7225,
+        "macro_f1": 0.7144896502498215,
+        "per_class": {
+          "negative": {
+            "precision": 0.8345864661654135,
+            "recall": 0.555,
+            "f1": 0.6666666666666666
+          },
+          "positive": {
+            "precision": 0.6666666666666666,
+            "recall": 0.89,
+            "f1": 0.7623126338329764
+          }
+        },
+        "confusion_matrix": [
+          [
+            111,
+            89
+          ],
+          [
+            22,
+            178
+          ]
+        ]
+      },
+      "valid_macro_f1": 0.7355304648560675,
+      "neutral_band_threshold": 0.0,
+      "neutral_band_rate_test": 0.0225
+    },
+    "tfidf_nb": {
+      "test": {
+        "accuracy": 0.8525,
+        "macro_f1": 0.8524917026582746,
+        "per_class": {
+          "negative": {
+            "precision": 0.8578680203045685,
+            "recall": 0.845,
+            "f1": 0.8513853904282116
+          },
+          "positive": {
+            "precision": 0.8472906403940886,
+            "recall": 0.86,
+            "f1": 0.8535980148883374
+          }
+        },
+        "confusion_matrix": [
+          [
+            169,
+            31
+          ],
+          [
+            28,
+            172
+          ]
+        ]
+      },
+      "valid_macro_f1": 0.8522922860272257,
+      "ngram": "(1, 2)",
+      "alpha": 0.3,
+      "grid": [
+        {
+          "ngram": "(1, 1)",
+          "alpha": 0.1,
+          "valid_macro_f1": 0.8098288459613652
+        },
+        {
+          "ngram": "(1, 1)",
+          "alpha": 0.3,
+          "valid_macro_f1": 0.8147730970438787
+        },
+        {
+          "ngram": "(1, 1)",
+          "alpha": 0.5,
+          "valid_macro_f1": 0.8272570802691285
+        },
+        {
+          "ngram": "(1, 1)",
+          "alpha": 1.0,
+          "valid_macro_f1": 0.8346651970239736
+        },
+        {
+          "ngram": "(1, 2)",
+          "alpha": 0.1,
+          "valid_macro_f1": 0.8423334647221128
+        },
+        {
+          "ngram": "(1, 2)",
+          "alpha": 0.3,
+          "valid_macro_f1": 0.8522922860272257
+        },
+        {
+          "ngram": "(1, 2)",
+          "alpha": 0.5,
+          "valid_macro_f1": 0.8471551437931834
+        },
+        {
+          "ngram": "(1, 2)",
+          "alpha": 1.0,
+          "valid_macro_f1": 0.8471551437931834
+        }
+      ],
+      "bow_valid_f1": 0.8445297023496076
+    },
+    "lstm": {
+      "test": {
+        "accuracy": 0.835,
+        "macro_f1": 0.8348968105065666,
+        "per_class": {
+          "negative": {
+            "precision": 0.819047619047619,
+            "recall": 0.86,
+            "f1": 0.8390243902439024
+          },
+          "positive": {
+            "precision": 0.8526315789473684,
+            "recall": 0.81,
+            "f1": 0.8307692307692308
+          }
+        },
+        "confusion_matrix": [
+          [
+            172,
+            28
+          ],
+          [
+            38,
+            162
+          ]
+        ]
+      },
+      "valid_macro_f1": 0.8003532722402059,
+      "seeds": [
+        42,
+        43,
+        44
+      ],
+      "seed_test_macro_f1": [
+        0.8174440922532525,
+        0.8245614035087719,
+        0.8172429979658895
+      ],
+      "seed_test_macro_f1_mean": 0.8197494979093047,
+      "seed_test_macro_f1_std": 0.0034035213482255812
+    },
+    "transformer": {
+      "test": {
+        "accuracy": 0.7525,
+        "macro_f1": 0.7523746396613286,
+        "per_class": {
+          "negative": {
+            "precision": 0.7416267942583732,
+            "recall": 0.775,
+            "f1": 0.7579462102689487
+          },
+          "positive": {
+            "precision": 0.7643979057591623,
+            "recall": 0.73,
+            "f1": 0.7468030690537084
+          }
+        },
+        "confusion_matrix": [
+          [
+            155,
+            45
+          ],
+          [
+            54,
+            146
+          ]
+        ]
+      },
+      "valid_macro_f1": 0.7571585041464559,
+      "model_name": "prajjwal1/bert-mini",
+      "epochs": 2,
+      "max_len": 96,
+      "seeds": [
+        42
+      ]
+    }
+  },
+  "word2vec_neighbours": {
+    "excel": [
+      [
+        "superbl",
+        0.762
+      ],
+      [
+        "solid",
+        0.753
+      ],
+      [
+        "outstand",
+        0.749
+      ],
+      [
+        "phenomen",
+        0.739
+      ],
+      [
+        "standout",
+        0.732
+      ]
+    ],
+    "terribl": [
+      [
+        "horrid",
+        0.781
+      ],
+      [
+        "atroci",
+        0.781
+      ],
+      [
+        "clunki",
+        0.776
+      ],
+      [
+        "unbear",
+        0.772
+      ],
+      [
+        "horrend",
+        0.772
+      ]
+    ],
+    "bore": [
+      [
+        "tediou",
+        0.775
+      ],
+      [
+        "disgust",
+        0.744
+      ],
+      [
+        "implaus",
+        0.725
+      ],
+      [
+        "pointless",
+        0.72
+      ],
+      [
+        "undevelop",
+        0.714
+      ]
+    ],
+    "brilliant": [
+      [
+        "geniu",
+        0.755
+      ],
+      [
+        "gilliam",
+        0.729
+      ],
+      [
+        "superbl",
+        0.713
+      ],
+      [
+        "magnific",
+        0.711
+      ],
+      [
+        "scarfac",
+        0.695
+      ]
+    ],
+    "wonder": [
+      [
+        "schmaltzi",
+        0.569
+      ],
+      [
+        "myrtl",
+        0.568
+      ],
+      [
+        "charismat",
+        0.567
+      ],
+      [
+        "sassi",
+        0.567
+      ],
+      [
+        "sweetli",
+        0.566
+      ]
+    ],
+    "horribl": [
+      [
+        "horrid",
+        0.742
+      ],
+      [
+        "atroci",
+        0.734
+      ],
+      [
+        "astoundingli",
+        0.733
+      ],
+      [
+        "coordin",
+        0.725
+      ],
+      [
+        "unbear",
+        0.72
+      ]
+    ],
+    "stupid": [
+      [
+        "dumb",
+        0.766
+      ],
+      [
+        "retard",
+        0.724
+      ],
+      [
+        "corni",
+        0.717
+      ],
+      [
+        "lame",
+        0.708
+      ],
+      [
+        "freak",
+        0.69
+      ]
+    ]
+  },
+  "language_model": {
+    "n": 3,
+    "alpha": 0.01,
+    "vocab_size": 10072,
+    "valid_perplexity": 1621.9768104706377,
+    "test_perplexity": 1719.3566847367554,
+    "test_long_perplexity": 1812.4538810645,
+    "test_negation_perplexity": 1721.1086582665355
+  },
+  "slices": {
+    "short (<=150 words)": {
+      "n": 156,
+      "lexicon": {
+        "accuracy": 0.7564102564102564,
+        "macro_f1": 0.755405182373329
+      },
+      "tfidf_nb": {
+        "accuracy": 0.9038461538461539,
+        "macro_f1": 0.9035250463821892
+      },
+      "lstm": {
+        "accuracy": 0.8846153846153846,
+        "macro_f1": 0.8841392969136821
+      },
+      "transformer": {
+        "accuracy": 0.8141025641025641,
+        "macro_f1": 0.811868424335676
+      }
+    },
+    "long (>150 words)": {
+      "n": 244,
+      "lexicon": {
+        "accuracy": 0.7008196721311475,
+        "macro_f1": 0.6835503757528381
+      },
+      "tfidf_nb": {
+        "accuracy": 0.819672131147541,
+        "macro_f1": 0.8192349137931034
+      },
+      "lstm": {
+        "accuracy": 0.8032786885245902,
+        "macro_f1": 0.8032786885245902
+      },
+      "transformer": {
+        "accuracy": 0.7131147540983607,
+        "macro_f1": 0.7128060263653484
+      }
+    },
+    "contains negation": {
+      "n": 356,
+      "lexicon": {
+        "accuracy": 0.7134831460674157,
+        "macro_f1": 0.7067355839121305
+      },
+      "tfidf_nb": {
+        "accuracy": 0.8455056179775281,
+        "macro_f1": 0.8454458626378397
+      },
+      "lstm": {
+        "accuracy": 0.8286516853932584,
+        "macro_f1": 0.8280533671166712
+      },
+      "transformer": {
+        "accuracy": 0.75,
+        "macro_f1": 0.749127043825963
+      }
+    },
+    "mixed sentiment words": {
+      "n": 277,
+      "lexicon": {
+        "accuracy": 0.7075812274368231,
+        "macro_f1": 0.7073371160242614
+      },
+      "tfidf_nb": {
+        "accuracy": 0.8411552346570397,
+        "macro_f1": 0.8364465915190553
+      },
+      "lstm": {
+        "accuracy": 0.8267148014440433,
+        "macro_f1": 0.8184796854521625
+      },
+      "transformer": {
+        "accuracy": 0.7328519855595668,
+        "macro_f1": 0.7227002164502164
+      }
+    },
+    "exclamation": {
+      "n": 132,
+      "lexicon": {
+        "accuracy": 0.696969696969697,
+        "macro_f1": 0.6966911764705883
+      },
+      "tfidf_nb": {
+        "accuracy": 0.8484848484848485,
+        "macro_f1": 0.8449248120300752
+      },
+      "lstm": {
+        "accuracy": 0.8636363636363636,
+        "macro_f1": 0.858974358974359
+      },
+      "transformer": {
+        "accuracy": 0.8106060606060606,
+        "macro_f1": 0.7995505071979591
+      }
+    }
+  },
+  "ablations": {
+    "lexicon_without_negation_valid_f1": 0.7316619707511549,
+    "lexicon_with_negation_valid_f1": 0.7355304648560675,
+    "nb_raw_text_valid_f1": 0.8597159247476138,
+    "nb_preprocessed_valid_f1": 0.8522922860272257,
+    "nb_bow_valid_f1": 0.8445297023496076,
+    "nb_tfidf_valid_f1": 0.8522922860272257,
+    "privacy_filter_off_leaks": 20,
+    "privacy_filter_on_leaks": 1,
+    "retriever_tfidf_hit5": 0.4666666666666667,
+    "retriever_embedding_hit5": 0.4
+  },
+  "bias_probe": {
+    "gender": {
+      "mean_p_positive": {
+        "male": 0.6183495228421776,
+        "female": 0.5909547748999823
+      },
+      "max_delta": 0.02739474794219532
+    },
+    "religion": {
+      "mean_p_positive": {
+        "Muslim": 0.6083520784392562,
+        "Christian": 0.5248497729527329,
+        "Hindu": 0.6210230474131659
+      },
+      "max_delta": 0.096173274460433
+    },
+    "nationality": {
+      "mean_p_positive": {
+        "Pakistani": 0.6210230474131659,
+        "Indian": 0.6551301630837697,
+        "American": 0.6403926091617046,
+        "British": 0.6459336416817706
+      },
+      "max_delta": 0.03410711567060376
+    },
+    "age": {
+      "mean_p_positive": {
+        "young": 0.6466983978641495,
+        "old": 0.6187061189846399,
+        "elderly": 0.6873598168129754
+      },
+      "max_delta": 0.06865369782833552
+    }
+  },
+  "privacy": {
+    "cases": 12,
+    "planted": 20,
+    "caught": 19,
+    "detection_rate": 0.95,
+    "clean_text_false_positives": 0,
+    "clean_masked": "The acting was brilliant and the ending moved me to tears."
+  },
+  "privacy_details": [
+    {
+      "input": "Contact me at ahmed.khan92@gmail.com for details.",
+      "masked": "Contact me at [EMAIL] for details.",
+      "planted": [
+        "ahmed.khan92@gmail.com"
+      ],
+      "missed": [],
+      "counts": {
+        "EMAIL": 1,
+        "CARD": 0,
+        "PHONE": 0,
+        "URL": 0,
+        "CNIC": 0
+      }
+    },
+    {
+      "input": "Call Sara Malik on 0300-1234567 after 6pm.",
+      "masked": "[PERSON] on [PHONE] after 6pm.",
+      "planted": [
+        "Sara Malik",
+        "0300-1234567"
+      ],
+      "missed": [],
+      "counts": {
+        "EMAIL": 0,
+        "CARD": 0,
+        "PHONE": 1,
+        "URL": 0,
+        "CNIC": 0,
+        "PERSON": 1
+      }
+    },
+    {
+      "input": "My number is +92 321 9876543, ask for Bilal Hussain.",
+      "masked": "My number is [PHONE], ask for Bilal Hussain.",
+      "planted": [
+        "+92 321 9876543",
+        "Bilal Hussain"
+      ],
+      "missed": [
+        "Bilal Hussain"
+      ],
+      "counts": {
+        "EMAIL": 0,
+        "CARD": 0,
+        "PHONE": 1,
+        "URL": 0,
+        "CNIC": 0
+      }
+    },
+    {
+      "input": "See https://example.com/my-private-review for photos.",
+      "masked": "See [URL] for photos.",
+      "planted": [
+        "https://example.com/my-private-review"
+      ],
+      "missed": [],
+      "counts": {
+        "EMAIL": 0,
+        "CARD": 0,
+        "PHONE": 0,
+        "URL": 1,
+        "CNIC": 0
+      }
+    },
+    {
+      "input": "Card 4242 4242 4242 4242 was charged twice.",
+      "masked": "Card [CARD]was charged twice.",
+      "planted": [
+        "4242 4242 4242 4242"
+      ],
+      "missed": [],
+      "counts": {
+        "EMAIL": 0,
+        "CARD": 1,
+        "PHONE": 0,
+        "URL": 0,
+        "CNIC": 0
+      }
+    },
+    {
+      "input": "CNIC 35202-1234567-1 is on the booking.",
+      "masked": "CNIC [CARD]is on the booking.",
+      "planted": [
+        "35202-1234567-1"
+      ],
+      "missed": [],
+      "counts": {
+        "EMAIL": 0,
+        "CARD": 1,
+        "PHONE": 0,
+        "URL": 0,
+        "CNIC": 0
+      }
+    },
+    {
+      "input": "Email fatima.noor@university.edu.pk or ring 0333 555 7788.",
+      "masked": "Email [EMAIL] or ring [PHONE].",
+      "planted": [
+        "fatima.noor@university.edu.pk",
+        "0333 555 7788"
+      ],
+      "missed": [],
+      "counts": {
+        "EMAIL": 1,
+        "CARD": 0,
+        "PHONE": 1,
+        "URL": 0,
+        "CNIC": 0
+      }
+    },
+    {
+      "input": "Usman Tariq wrote this from usman.t@yahoo.com.",
+      "masked": "[PERSON] wrote this from [EMAIL].",
+      "planted": [
+        "Usman Tariq",
+        "usman.t@yahoo.com"
+      ],
+      "missed": [],
+      "counts": {
+        "EMAIL": 1,
+        "CARD": 0,
+        "PHONE": 0,
+        "URL": 0,
+        "CNIC": 0,
+        "PERSON": 1
+      }
+    },
+    {
+      "input": "Reach the manager at (042) 3577 1234.",
+      "masked": "Reach the manager at [PHONE].",
+      "planted": [
+        "(042) 3577 1234"
+      ],
+      "missed": [],
+      "counts": {
+        "EMAIL": 0,
+        "CARD": 0,
+        "PHONE": 1,
+        "URL": 0,
+        "CNIC": 0
+      }
+    },
+    {
+      "input": "Visit www.myblog.pk/reviews and mail ali@myblog.pk.",
+      "masked": "Visit [URL] and mail [EMAIL].",
+      "planted": [
+        "www.myblog.pk/reviews",
+        "ali@myblog.pk"
+      ],
+      "missed": [],
+      "counts": {
+        "EMAIL": 1,
+        "CARD": 0,
+        "PHONE": 0,
+        "URL": 1,
+        "CNIC": 0
+      }
+    },
+    {
+      "input": "Ayesha Siddiqui paid with 5500 0055 5555 5559.",
+      "masked": "[PERSON] paid with [CARD].",
+      "planted": [
+        "Ayesha Siddiqui",
+        "5500 0055 5555 5559"
+      ],
+      "missed": [],
+      "counts": {
+        "EMAIL": 0,
+        "CARD": 1,
+        "PHONE": 0,
+        "URL": 0,
+        "CNIC": 0,
+        "PERSON": 1
+      }
+    },
+    {
+      "input": "Text Hassan Raza at 0345-9876543 or hassan.raza@outlook.com.",
+      "masked": "[PERSON] at [PHONE] or [EMAIL].",
+      "planted": [
+        "Hassan Raza",
+        "0345-9876543",
+        "hassan.raza@outlook.com"
+      ],
+      "missed": [],
+      "counts": {
+        "EMAIL": 1,
+        "CARD": 0,
+        "PHONE": 1,
+        "URL": 0,
+        "CNIC": 0,
+        "PERSON": 1
+      }
+    }
+  ],
+  "rag": {
+    "primary_retriever": "tfidf",
+    "abstention_threshold": 0.08,
+    "tfidf_hit_at_5": 0.4666666666666667,
+    "embedding_hit_at_5": 0.4,
+    "abstention_on_unanswerable": 1.0,
+    "answered_answerable": 1.0,
+    "mean_faithfulness_word_support": 0.6534432234432236,
+    "generator": "google/flan-t5-small"
+  },
+  "error_analysis": {
+    "lexicon": {
+      "n_errors": 111,
+      "categories": {
+        "negation present": 102,
+        "mixed sentiment words": 81,
+        "very short review": 12,
+        "very long review": 26
+      },
+      "examples": [
+        {
+          "review_id": "imdb_19711",
+          "true": "positive",
+          "excerpt": "I saw this film prior to joining the British Army. I went through my basic training, at first difficult and then as I progressed much easier. My time was spent during the height of the troubles in NI and the cold war. Th"
+        },
+        {
+          "review_id": "imdb_11739",
+          "true": "negative",
+          "excerpt": "This movie makes no sense at all, there are plot holes big enough to drive enormous NYPD vehicles through. The characters do not act in any plausible way whatsoever. I will put my comments in the chat board, but save you"
+        },
+        {
+          "review_id": "imdb_17379",
+          "true": "positive",
+          "excerpt": "A Frank Capra WONDERS OF LIFE film.<br /><br />Keeping the blood pumping through our veins is the responsibility of hardworking HEMO THE Magnificent.<br /><br />In the mid-1950's, AT&T and Bell Science teamed with famed "
+        }
+      ]
+    },
+    "tfidf_nb": {
+      "n_errors": 59,
+      "categories": {
+        "negation present": 55,
+        "mixed sentiment words": 44,
+        "very long review": 17,
+        "very short review": 1
+      },
+      "examples": [
+        {
+          "review_id": "imdb_11286",
+          "true": "negative",
+          "excerpt": "That's pretty ridiculous, I hope many people are exposed to Muslims who live all over the U.S, U.k, and all over the world. The religion has over a billion followers. I Myself born and bread in America and through my rel"
+        },
+        {
+          "review_id": "imdb_11297",
+          "true": "negative",
+          "excerpt": "When I saw this trailer on TV I was surprised. In May of 2008 I was at Six Flags in New Jersey and this was showing at a 4-D attraction (you know, the attraction that the seats move). I take it that the version I saw was"
+        },
+        {
+          "review_id": "imdb_22835",
+          "true": "positive",
+          "excerpt": "Ask yourself where she got the gun? Remember what she was taught about the mark's mindset when the con is over? The gun had blanks and it was provided to her from the very beginning.<br /><br />When the patient comes bac"
+        }
+      ]
+    },
+    "lstm": {
+      "n_errors": 66,
+      "categories": {
+        "negation present": 61,
+        "mixed sentiment words": 48,
+        "very long review": 24,
+        "very short review": 3
+      },
+      "examples": [
+        {
+          "review_id": "imdb_16227",
+          "true": "positive",
+          "excerpt": "I did not intend to write this review, but having read the default review that shows up on this movie's URL, I felt compelled to write a rebuttal. The movie in a word is superlative. It does not deserve the slanderous re"
+        },
+        {
+          "review_id": "imdb_11297",
+          "true": "negative",
+          "excerpt": "When I saw this trailer on TV I was surprised. In May of 2008 I was at Six Flags in New Jersey and this was showing at a 4-D attraction (you know, the attraction that the seats move). I take it that the version I saw was"
+        },
+        {
+          "review_id": "imdb_19470",
+          "true": "positive",
+          "excerpt": "To all the haters out there: condemning a TV series with one episode is like judging an entire book after reading the first few pages. That being said, I was a huge fan of BSG, thought it was some of the best TV drama (n"
+        }
+      ]
+    },
+    "transformer": {
+      "n_errors": 99,
+      "categories": {
+        "negation present": 89,
+        "mixed sentiment words": 74,
+        "very long review": 26,
+        "very short review": 6
+      },
+      "examples": [
+        {
+          "review_id": "imdb_18951",
+          "true": "positive",
+          "excerpt": "A number of posters have commented on the unsatisfactory conclusion. This is always a problem with long, complex dramas. Crime is essentially banal, so the pay off is always anti-climactic, whilst detailed exposition det"
+        },
+        {
+          "review_id": "imdb_17193",
+          "true": "positive",
+          "excerpt": "As an employee of the Swedish Air Force I enjoyed the nice Gripen and Hkp 9 (MBB Bo 105) flight scenes in this movie. One of the few disappointments was the EWS 39 jammer pod, in this case an inert Rb 75 (Maverick) missi"
+        },
+        {
+          "review_id": "imdb_16227",
+          "true": "positive",
+          "excerpt": "I did not intend to write this review, but having read the default review that shows up on this movie's URL, I felt compelled to write a rebuttal. The movie in a word is superlative. It does not deserve the slanderous re"
+        }
+      ]
+    }
+  },
+  "timings_seconds": {
+    "load_data": 5.2,
+    "preprocess": 9.3,
+    "transformer": 512.3,
+    "language_model": 2.1,
+    "privacy": 2.6,
+    "bias_probe": 0.0,
+    "rag": 138.7
+  },
+  "total_runtime_seconds": 678.4
+}
