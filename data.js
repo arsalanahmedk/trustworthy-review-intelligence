@@ -93,7 +93,7 @@ const RESULTS = {
     {
       "id": "imdb_09649",
       "label": "negative",
-      "text": "I am sorry to say that it was one of the worst films I've ever seen. Although visually fascinating (e.g. the use of colour was absolutely stunning), it was pretty boring and disturbing (see the father/son incest).<br /><br />What's more, music is totally absent, and if you think of those wonderful soundtracks by Michael Nyman (who wrote t\u2026"
+      "text": "I am sorry to say that it was one of the worst films I've ever seen. Although visually fascinating (e.g. the use of colour was absolutely stunning), it was pretty boring and disturbing (see the father/son incest). What's more, music is totally absent, and if you think of those wonderful soundtracks by Michael Nyman (who wrote the soundtra\u2026"
     },
     {
       "id": "imdb_17546",
@@ -108,7 +108,7 @@ const RESULTS = {
     {
       "id": "imdb_24021",
       "label": "positive",
-      "text": "This movie, even though is about one of the most favorite topics of Mexican producers producers: the extreme life in our cities, has a funny way to put it on the screen. <br /><br />Four of the more important Mexican directors, of the last times, approach histories of our city framed in diverse literary sorts as it can be the farce or the\u2026"
+      "text": "This movie, even though is about one of the most favorite topics of Mexican producers producers: the extreme life in our cities, has a funny way to put it on the screen. Four of the more important Mexican directors, of the last times, approach histories of our city framed in diverse literary sorts as it can be the farce or the satire, whi\u2026"
     },
     {
       "id": "imdb_04696",
@@ -128,7 +128,7 @@ const RESULTS = {
     {
       "id": "imdb_20208",
       "label": "positive",
-      "text": "It is ironic that during the '50s, when Douglas Sirk was at his most successful in terms of audience appeal, he was virtually ignored by the critics He is now seen, however, as a director of formidable intellect who achieved his best work in melodrama <br /><br />\"Written on the Wind\" is about the downfall of a Texan oil dynasty surrounde\u2026"
+      "text": "It is ironic that during the '50s, when Douglas Sirk was at his most successful in terms of audience appeal, he was virtually ignored by the critics He is now seen, however, as a director of formidable intellect who achieved his best work in melodrama \"Written on the Wind\" is about the downfall of a Texan oil dynasty surrounded by worthle\u2026"
     },
     {
       "id": "imdb_08241",
@@ -153,7 +153,7 @@ const RESULTS = {
     {
       "id": "imdb_08028",
       "label": "negative",
-      "text": "I am not sure who is writing these<br /><br />glowing reviews for this movie but trust me it STKINKS. I have seen hundreds of horror films and slasher flicks and this one is LAME it is only about 80min long and believe me that is all I could take. Plot is terrible, acting is even worse. And there is no development at all.<br /><br />Even\u2026"
+      "text": "I am not sure who is writing these glowing reviews for this movie but trust me it STKINKS. I have seen hundreds of horror films and slasher flicks and this one is LAME it is only about 80min long and believe me that is all I could take. Plot is terrible, acting is even worse. And there is no development at all. Even the David Cocteau film\u2026"
     },
     {
       "id": "imdb_20861",
@@ -163,7 +163,7 @@ const RESULTS = {
     {
       "id": "imdb_05589",
       "label": "negative",
-      "text": "This film is something like a sequel of \"White Zombie\", since it is made by the same man (Halperin) and features zombies. Halperin, the George A. Romero of his day, fails to deliver with this one, though.<br /><br />We have a man who can control the minds of people in Cambodia, and a search to destroy the source of his power so the zombie\u2026"
+      "text": "This film is something like a sequel of \"White Zombie\", since it is made by the same man (Halperin) and features zombies. Halperin, the George A. Romero of his day, fails to deliver with this one, though. We have a man who can control the minds of people in Cambodia, and a search to destroy the source of his power so the zombies can be se\u2026"
     },
     {
       "id": "imdb_16340",
