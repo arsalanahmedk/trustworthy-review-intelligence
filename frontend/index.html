@@ -1,0 +1,1007 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trustworthy Review Intelligence — Sentiment &amp; RAG over Movie Reviews</title>
+<meta name="description" content="Four sentiment classifiers compared honestly, plus retrieval-augmented question answering over IMDb movie reviews with citations, abstention and a privacy filter.">
+<style>
+  :root{
+    --paper:#FAF6F0; --paper-2:#F3EBDF; --card:#FFFDF8; --card-2:#FFFFFF;
+    --ink:#1D1526; --body:#322742; --muted:#5B4A6E;
+    --violet:#6D28D9; --violet-deep:#4C1D95; --violet-soft:#EDE6FB;
+    --amber:#B45309; --amber-bright:#F59E0B; --amber-soft:#FDF0DC;
+    --line:#E6D9C8; --line-soft:#EEE3D3;
+    --pos:#166534; --pos-bg:#DCF2E3; --neg:#9F1239; --neg-bg:#FBE3E9;
+    --ease:cubic-bezier(0.23,1,0.32,1);
+    --shadow:0 1px 2px rgba(29,21,38,.05),0 12px 32px -12px rgba(76,29,149,.16);
+    --shadow-lg:0 2px 4px rgba(29,21,38,.05),0 28px 56px -20px rgba(76,29,149,.28);
+    --r:22px;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;
+    background:var(--paper); color:var(--body); font-size:16.5px; line-height:1.6;
+    -webkit-font-smoothing:antialiased; overflow-x:hidden;
+  }
+  ::selection{background:var(--violet);color:#fff}
+  a{color:inherit;text-decoration:none}
+  button{font:inherit;cursor:pointer}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+  h1,h2,h3{color:var(--ink);letter-spacing:-.025em;line-height:1.12}
+  .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:700;
+    letter-spacing:.14em;text-transform:uppercase;color:var(--violet-deep);
+    background:var(--violet-soft);border:1px solid #D9CBF5;border-radius:999px;padding:7px 16px}
+  .eyebrow::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--amber-bright)}
+  .sec-head{text-align:center;max-width:720px;margin:0 auto 44px}
+  .sec-head h2{font-size:clamp(30px,4.4vw,44px);font-weight:800;margin:18px 0 12px}
+  .sec-head p{color:var(--muted);font-size:17.5px}
+  section{padding:96px 0 8px}
+
+  /* ---------- floating pill nav ---------- */
+  .nav-shell{position:fixed;top:16px;left:0;right:0;z-index:50;display:flex;justify-content:center;padding:0 16px;pointer-events:none}
+  nav{pointer-events:auto;display:flex;align-items:center;gap:6px;max-width:100%;
+    background:rgba(255,253,248,.78);backdrop-filter:blur(18px) saturate(1.5);-webkit-backdrop-filter:blur(18px) saturate(1.5);
+    border:1px solid rgba(230,217,200,.9);border-radius:999px;padding:8px 8px 8px 18px;box-shadow:var(--shadow)}
+  .logo{display:flex;align-items:center;gap:10px;font-weight:800;color:var(--ink);letter-spacing:-.02em;font-size:16px;white-space:nowrap}
+  .logo-mark{width:30px;height:30px;border-radius:9px;flex:none;display:grid;place-items:center;color:#fff;
+    background:linear-gradient(135deg,var(--violet),var(--violet-deep) 60%,#7C2D12)}
+  .logo-mark svg{width:17px;height:17px}
+  .nav-links{display:flex;gap:2px;margin-left:14px}
+  .nav-links a{padding:8px 14px;border-radius:999px;font-size:14.5px;font-weight:600;color:var(--muted);
+    transition:background .25s var(--ease),color .25s var(--ease)}
+  .nav-links a:hover{background:var(--violet-soft);color:var(--violet-deep)}
+  .nav-cta{margin-left:8px;background:var(--ink);color:#FAF6F0;border:none;border-radius:999px;
+    padding:10px 20px;font-size:14.5px;font-weight:700;white-space:nowrap;
+    transition:transform .18s var(--ease),background .25s var(--ease)}
+  .nav-cta:hover{background:var(--violet-deep)}
+  .nav-cta:active,.btn:active,.chip:active,.seg button:active{transform:scale(.97)}
+
+  /* ---------- hero ---------- */
+  .hero{position:relative;text-align:center;padding:172px 0 30px;overflow:hidden}
+  .hero::before{content:"";position:absolute;inset:-40% -20% auto;height:720px;pointer-events:none;
+    background:
+      radial-gradient(560px 380px at 22% 30%,rgba(245,158,11,.20),transparent 65%),
+      radial-gradient(680px 440px at 80% 18%,rgba(109,40,217,.18),transparent 65%),
+      radial-gradient(520px 360px at 55% 62%,rgba(190,24,93,.10),transparent 65%)}
+  .hero .wrap{position:relative}
+  .hero h1{font-size:clamp(42px,7.2vw,78px);font-weight:800;margin:26px auto 20px;max-width:880px}
+  .hero h1 em{font-family:Georgia,"Iowan Old Style","Times New Roman",serif;font-style:italic;font-weight:600;
+    background:linear-gradient(92deg,var(--violet-deep),var(--violet) 45%,var(--amber));
+    -webkit-background-clip:text;background-clip:text;color:transparent;padding-right:.06em}
+  .hero-sub{max-width:680px;margin:0 auto;font-size:clamp(17px,2.2vw,20px);color:var(--muted)}
+  .hero-ctas{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:36px}
+  .btn{display:inline-flex;align-items:center;gap:9px;border-radius:999px;padding:15px 30px;
+    font-size:16px;font-weight:700;border:1px solid transparent;
+    transition:transform .18s var(--ease),box-shadow .3s var(--ease),background .3s var(--ease)}
+  .btn svg{width:17px;height:17px}
+  .btn-primary{background:var(--violet);color:#fff;box-shadow:0 14px 30px -10px rgba(109,40,217,.55)}
+  .btn-primary:hover{background:var(--violet-deep);box-shadow:0 18px 36px -10px rgba(76,29,149,.6)}
+  .btn-ghost{background:var(--card-2);color:var(--ink);border-color:var(--line);box-shadow:var(--shadow)}
+  .btn-ghost:hover{border-color:var(--violet);color:var(--violet-deep)}
+
+  /* stats strip */
+  .stats{margin:58px auto 0;max-width:980px;background:var(--card);border:1px solid var(--line);
+    border-radius:28px;box-shadow:var(--shadow-lg);display:grid;grid-template-columns:repeat(4,1fr);
+    overflow:hidden;text-align:center}
+  .stat{padding:30px 14px 26px}
+  .stat + .stat{border-left:1px solid var(--line-soft)}
+  .stat-num{font-size:clamp(28px,3.6vw,40px);font-weight:800;color:var(--ink);letter-spacing:-.03em;
+    font-variant-numeric:tabular-nums;line-height:1.1}
+  .stat-num .unit{color:var(--violet)}
+  .stat-label{font-size:13.5px;font-weight:600;color:var(--muted);margin-top:6px;line-height:1.4}
+
+  /* ---------- cards / spotlight ---------- */
+  .card{position:relative;background:var(--card);border:1px solid var(--line);border-radius:var(--r);
+    box-shadow:var(--shadow);overflow:hidden}
+  .spot::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .4s var(--ease);
+    background:radial-gradient(420px circle at var(--mx,50%) var(--my,50%),rgba(109,40,217,.09),transparent 65%)}
+  .spot:hover::after{opacity:1}
+
+  /* ---------- results bento ---------- */
+  .bento{display:grid;grid-template-columns:1.65fr 1fr;gap:20px}
+  .bento .card{padding:32px}
+  .card-tag{font-size:12.5px;font-weight:800;letter-spacing:.13em;text-transform:uppercase;color:var(--amber)}
+  .card h3{font-size:23px;font-weight:800;margin:8px 0 6px}
+  .card .card-sub{color:var(--muted);font-size:15.5px}
+  .model-row{padding:20px 0 4px;border-top:1px solid var(--line-soft);margin-top:20px}
+  .model-row:first-of-type{border-top:none;margin-top:10px}
+  .model-top{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+  .model-name{font-weight:800;color:var(--ink);font-size:17.5px;letter-spacing:-.01em}
+  .best-badge{background:var(--amber-bright);color:var(--ink);font-size:11.5px;font-weight:800;
+    letter-spacing:.08em;text-transform:uppercase;border-radius:999px;padding:3px 10px}
+  .model-f1{margin-left:auto;font-size:22px;font-weight:800;color:var(--violet-deep);
+    font-variant-numeric:tabular-nums}
+  .model-f1 small{font-size:12.5px;font-weight:700;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+  .bar{height:12px;border-radius:999px;background:var(--paper-2);margin:12px 0 10px;overflow:hidden}
+  .bar-fill{height:100%;width:0;border-radius:999px;
+    background:linear-gradient(90deg,var(--violet),#9333EA);transition:width 1.3s var(--ease)}
+  .model-row.best .bar-fill{background:linear-gradient(90deg,var(--amber-bright),var(--amber))}
+  .model-meta{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .model-meta b{color:var(--ink);font-weight:700}
+  .model-note{font-size:15px;color:var(--body);margin-top:6px}
+  .bento-side{display:grid;gap:20px}
+  .big-metric{display:flex;align-items:baseline;gap:14px;margin-top:16px;flex-wrap:wrap}
+  .big-metric .num{font-size:44px;font-weight:800;color:var(--ink);letter-spacing:-.03em;
+    font-variant-numeric:tabular-nums;line-height:1}
+  .big-metric .cap{font-size:14.5px;color:var(--muted);font-weight:600;max-width:170px;line-height:1.4}
+  .mini-rows{margin-top:18px;display:grid;gap:10px}
+  .mini-row{display:flex;justify-content:space-between;gap:14px;font-size:15px;
+    padding:11px 14px;background:var(--paper);border:1px solid var(--line-soft);border-radius:14px}
+  .mini-row span{color:var(--muted);font-weight:600}
+  .mini-row b{color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .split-bar{display:flex;height:14px;border-radius:999px;overflow:hidden;margin:18px 0 12px}
+  .split-bar i{display:block;height:100%}
+  .split-legend{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;color:var(--muted);font-weight:600}
+  .dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:7px;vertical-align:-1px}
+
+  /* ---------- pipeline ---------- */
+  .pipe{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+  .step{padding:28px}
+  .step.wide{grid-column:span 3}
+  .step-head{display:flex;align-items:center;gap:16px;margin-bottom:14px}
+  .icon-tile{width:52px;height:52px;border-radius:16px;flex:none;display:grid;place-items:center;color:#fff;
+    box-shadow:0 10px 20px -8px rgba(29,21,38,.45)}
+  .icon-tile svg{width:26px;height:26px}
+  .g1{background:linear-gradient(135deg,#7C3AED,#4C1D95)} .g2{background:linear-gradient(135deg,#D97706,#92400E)}
+  .g3{background:linear-gradient(135deg,#9333EA,#6D28D9)} .g4{background:linear-gradient(135deg,#BE185D,#831843)}
+  .g5{background:linear-gradient(135deg,#4C1D95,#1D1526)} .g6{background:linear-gradient(135deg,#B45309,#7C2D12)}
+  .g7{background:linear-gradient(135deg,#166534,#14532D)}
+  .step-num{margin-left:auto;font-size:13px;font-weight:800;color:var(--violet-deep);
+    background:var(--violet-soft);border:1px solid #D9CBF5;border-radius:999px;padding:4px 12px;white-space:nowrap}
+  .step h3{font-size:19.5px;font-weight:800}
+  .step p{color:var(--muted);font-size:15.5px}
+  .step p b{color:var(--ink)}
+
+  /* ---------- demo ---------- */
+  .demo-card{padding:0}
+  .demo-top{padding:34px 36px 0;text-align:center}
+  .demo-top h3{font-size:clamp(24px,3.4vw,32px);font-weight:800}
+  .demo-top p{color:var(--muted);margin-top:8px;font-size:16px}
+  .seg{display:inline-flex;background:var(--paper-2);border:1px solid var(--line);border-radius:999px;
+    padding:5px;gap:4px;margin:26px auto 0;max-width:100%}
+  .seg button{border:none;background:transparent;color:var(--muted);font-weight:700;font-size:15px;
+    padding:10px 22px;border-radius:999px;white-space:nowrap;
+    transition:background .3s var(--ease),color .3s var(--ease),transform .18s var(--ease),box-shadow .3s var(--ease)}
+  .seg button[aria-selected="true"]{background:var(--card-2);color:var(--violet-deep);
+    box-shadow:0 4px 14px -4px rgba(76,29,149,.35)}
+  .demo-body{padding:30px 36px 38px}
+  .panel{display:none}
+  .panel.active{display:block;animation:panelIn .45s var(--ease)}
+  @keyframes panelIn{from{opacity:0;transform:translateY(10px);filter:blur(4px)}to{opacity:1;transform:none;filter:none}}
+  label.field-label{display:block;font-size:13.5px;font-weight:800;letter-spacing:.08em;
+    text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+  textarea,input[type="text"]{width:100%;font:inherit;font-size:16.5px;color:var(--ink);
+    background:var(--card-2);border:1.5px solid var(--line);border-radius:16px;padding:15px 18px;
+    transition:border-color .25s var(--ease),box-shadow .25s var(--ease);resize:vertical}
+  textarea:focus,input[type="text"]:focus{outline:none;border-color:var(--violet);
+    box-shadow:0 0 0 4px rgba(109,40,217,.15)}
+  .chips{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+  .chip{background:var(--paper);border:1px solid var(--line);color:var(--body);border-radius:999px;
+    padding:8px 16px;font-size:14px;font-weight:600;text-align:left;
+    transition:transform .18s var(--ease),border-color .25s var(--ease),background .25s var(--ease),color .25s var(--ease)}
+  .chip:hover{border-color:var(--violet);background:var(--violet-soft);color:var(--violet-deep)}
+  .demo-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:20px}
+  .result{margin-top:26px;border-top:1px solid var(--line-soft);padding-top:26px;display:none}
+  .result.show{display:block;animation:panelIn .45s var(--ease)}
+  .verdict{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  .verdict-badge{font-size:19px;font-weight:800;border-radius:999px;padding:9px 22px;letter-spacing:-.01em}
+  .verdict-badge.pos{background:var(--pos-bg);color:var(--pos)}
+  .verdict-badge.neg{background:var(--neg-bg);color:var(--neg)}
+  .verdict-badge.neu{background:var(--amber-soft);color:var(--amber)}
+  .conf-wrap{flex:1;min-width:200px}
+  .conf-label{display:flex;justify-content:space-between;font-size:13.5px;font-weight:700;color:var(--muted);margin-bottom:6px}
+  .conf-label b{color:var(--ink);font-variant-numeric:tabular-nums}
+  .conf-bar{height:12px;background:var(--paper-2);border-radius:999px;overflow:hidden}
+  .conf-fill{height:100%;width:0;border-radius:999px;transition:width .9s var(--ease)}
+  .conf-fill.pos{background:linear-gradient(90deg,#22C55E,#166534)}
+  .conf-fill.neg{background:linear-gradient(90deg,#F43F5E,#9F1239)}
+  .conf-fill.neu{background:linear-gradient(90deg,var(--amber-bright),var(--amber))}
+  .highlight-box{margin-top:20px;background:var(--paper);border:1px solid var(--line-soft);
+    border-radius:16px;padding:18px 20px;font-size:16.5px;color:var(--body)}
+  .highlight-box .hl-label{display:block;font-size:12.5px;font-weight:800;letter-spacing:.1em;
+    text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+  mark{border-radius:5px;padding:0 3px;color:inherit}
+  mark.w-pos{background:var(--pos-bg);color:var(--pos);font-weight:700}
+  mark.w-neg{background:var(--neg-bg);color:var(--neg);font-weight:700}
+  mark.w-negated{outline:1.5px dashed currentColor;outline-offset:1px}
+  .score-note{margin-top:14px;font-size:14.5px;color:var(--muted)}
+  .score-note b{color:var(--ink)}
+
+  /* RAG result */
+  .answer-box{background:var(--violet-soft);border:1px solid #D9CBF5;border-radius:18px;padding:22px 24px}
+  .answer-box.abstain{background:var(--amber-soft);border-color:#F0D9AE}
+  .answer-box .hl-label{display:block;font-size:12.5px;font-weight:800;letter-spacing:.1em;
+    text-transform:uppercase;color:var(--violet-deep);margin-bottom:8px}
+  .answer-box.abstain .hl-label{color:var(--amber)}
+  .answer-text{font-size:17.5px;color:var(--ink);font-weight:600;line-height:1.55}
+  .cite{display:inline-block;background:var(--violet);color:#fff;font-size:12.5px;font-weight:800;
+    border-radius:7px;padding:1px 8px;margin:0 2px;vertical-align:2px;letter-spacing:.02em}
+  .evidence{margin-top:20px;display:grid;gap:12px}
+  .evidence h4{font-size:13.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+  .ev-item{display:flex;gap:14px;background:var(--paper);border:1px solid var(--line-soft);
+    border-radius:16px;padding:16px 18px}
+  .ev-id{flex:none;height:fit-content;background:var(--ink);color:#FAF6F0;font-size:12.5px;font-weight:800;
+    border-radius:8px;padding:4px 10px;letter-spacing:.03em}
+  .ev-text{font-size:15.5px;color:var(--body)}
+  .ev-meta{display:flex;gap:12px;flex-wrap:wrap;margin-top:7px;font-size:13px;font-weight:700}
+  .ev-meta .lab-pos{color:var(--pos)} .ev-meta .lab-neg{color:var(--neg)}
+  .ev-meta .sim{color:var(--muted);font-variant-numeric:tabular-nums}
+
+  /* privacy result */
+  .privacy-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:4px}
+  .privacy-col h4{font-size:13.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+  .privacy-text{background:var(--paper);border:1px solid var(--line-soft);border-radius:16px;
+    padding:16px 18px;font-size:15.5px;color:var(--body);white-space:pre-wrap;word-break:break-word;min-height:96px}
+  .privacy-text mark{background:var(--neg-bg);color:var(--neg);font-weight:700}
+  .privacy-text .masked{background:var(--pos-bg);color:var(--pos);font-weight:800;border-radius:5px;padding:0 4px}
+  .removed-summary{margin-top:18px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .removed-total{background:var(--ink);color:#FAF6F0;font-weight:800;border-radius:999px;padding:8px 18px;font-size:14.5px}
+  .removed-chip{background:var(--paper);border:1px solid var(--line);color:var(--body);
+    border-radius:999px;padding:7px 15px;font-size:14px;font-weight:600}
+  .removed-chip b{color:var(--violet-deep)}
+
+  /* ---------- responsible AI ---------- */
+  .rai{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}
+  .rai .card{padding:28px 26px}
+  .rai h3{font-size:18.5px;font-weight:800;margin:16px 0 8px}
+  .rai p{color:var(--muted);font-size:15px}
+  .rai p b{color:var(--ink)}
+
+  footer{margin-top:110px;border-top:1px solid var(--line);padding:36px 0 44px;text-align:center}
+  footer .f-name{font-weight:800;color:var(--ink);letter-spacing:-.02em;font-size:17px}
+
+  /* ---------- reveal motion ---------- */
+  .reveal{opacity:0;transform:translateY(26px);filter:blur(8px);
+    transition:opacity .9s var(--ease),transform .9s var(--ease),filter .9s var(--ease)}
+  .reveal.in{opacity:1;transform:none;filter:none}
+  .reveal.d1{transition-delay:.08s}.reveal.d2{transition-delay:.16s}.reveal.d3{transition-delay:.24s}
+
+  /* ---------- responsive ---------- */
+  @media (max-width:960px){
+    .bento{grid-template-columns:1fr}
+    .pipe{grid-template-columns:repeat(2,1fr)}
+    .step.wide{grid-column:span 2}
+    .rai{grid-template-columns:repeat(2,1fr)}
+  }
+  @media (max-width:640px){
+    body{font-size:16px}
+    section{padding:72px 0 4px}
+    .wrap{padding:0 18px}
+    .nav-links{display:none}
+    .logo{font-size:15px}
+    .nav-cta{margin-left:10px;padding:9px 16px}
+    .hero{padding:140px 0 24px}
+    .stats{grid-template-columns:repeat(2,1fr)}
+    .stat:nth-child(3){border-left:none}
+    .stat:nth-child(n+3){border-top:1px solid var(--line-soft)}
+    .bento .card{padding:24px 20px}
+    .pipe{grid-template-columns:1fr}
+    .step.wide{grid-column:span 1}
+    .rai{grid-template-columns:1fr}
+    .demo-top{padding:28px 20px 0}
+    .demo-body{padding:24px 20px 30px}
+    .seg{display:flex;width:100%}
+    .seg button{flex:1;padding:10px 6px;font-size:13.5px}
+    .privacy-grid{grid-template-columns:1fr}
+    .model-f1{margin-left:0}
+    .btn{padding:14px 24px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    *,*::before,*::after{animation-duration:.01ms !important;transition-duration:.01ms !important}
+    .reveal{opacity:1;transform:none;filter:none}
+  }
+</style>
+</head>
+<body>
+<!-- Floating pill navigation -->
+<div class="nav-shell">
+  <nav aria-label="Main">
+    <a class="logo" href="#top">
+      <span class="logo-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>
+      </span>
+      Review Intelligence
+    </a>
+    <div class="nav-links">
+      <a href="#results">Results</a>
+      <a href="#pipeline">Pipeline</a>
+      <a href="#responsible">Responsible AI</a>
+    </div>
+    <a class="nav-cta" href="#demo">Try the demo</a>
+  </nav>
+</div>
+
+<!-- Hero -->
+<header class="hero" id="top">
+  <div class="wrap">
+    <span class="eyebrow reveal">Sentiment analysis · RAG · Responsible AI</span>
+    <h1 class="reveal d1">Movie reviews you can <em>actually trust.</em></h1>
+    <p class="hero-sub reveal d2">Four sentiment classifiers — from a transparent lexicon to a fine-tuned
+      DistilBERT — compared honestly on held-out IMDb reviews, plus a question-answering
+      system that cites its evidence and refuses to guess when the reviews say nothing.</p>
+    <div class="hero-ctas reveal d3">
+      <a class="btn btn-primary" href="#demo">Try the live demo
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </a>
+      <a class="btn btn-ghost" href="#results">See the results</a>
+    </div>
+
+    <div class="stats reveal d3" id="statsStrip" aria-label="Headline numbers">
+      <div class="stat">
+        <div class="stat-num"><span data-count="datasetTotal">0</span></div>
+        <div class="stat-label">IMDb reviews, stratified 80 : 10 : 10</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num"><span data-count="bestF1">0</span><span class="unit">%</span></div>
+        <div class="stat-label">best macro-F1 on the held-out test set</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num"><span data-count="ragHit">0</span><span class="unit">%</span></div>
+        <div class="stat-label">RAG hit-rate@5, embedding retriever</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num"><span data-count="abstention">0</span><span class="unit">%</span></div>
+        <div class="stat-label">correct abstention on unanswerable questions</div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main>
+<!-- Results bento -->
+<section id="results">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="eyebrow">Held-out results</span>
+      <h2>Four models, one test set, no cherry-picking</h2>
+      <p>Every classifier is scored on the same untouched test split. The winner is clear —
+        but so is the price of that accuracy in speed, size and explainability.</p>
+    </div>
+
+    <div class="bento">
+      <div class="card spot reveal">
+        <span class="card-tag">Sentiment classification</span>
+        <h3>Model comparison</h3>
+        <p class="card-sub">Macro-F1 on the held-out test set, with per-model accuracy, precision and recall.</p>
+        <div id="modelList"></div>
+      </div>
+
+      <div class="bento-side">
+        <div class="card spot reveal d1">
+          <span class="card-tag">Retrieval-augmented QA</span>
+          <h3>Answers with evidence</h3>
+          <div class="big-metric">
+            <span class="num" id="ragHitNum">–</span>
+            <span class="cap">hit-rate@5 for the embedding retriever</span>
+          </div>
+          <div class="mini-rows">
+            <div class="mini-row"><span>TF-IDF retriever hit-rate@5</span><b id="ragTfidf">–</b></div>
+            <div class="mini-row"><span>Faithfulness of cited claims</span><b id="ragFaith">–</b></div>
+            <div class="mini-row"><span>Abstention on unanswerable</span><b id="ragAbstain">–</b></div>
+          </div>
+        </div>
+
+        <div class="card spot reveal d2">
+          <span class="card-tag">Distribution check</span>
+          <h3>N-gram perplexity</h3>
+          <p class="card-sub">Lower is better. A small validation-to-test gap means the test
+            reviews read like the data the models were tuned on — no hidden shift.</p>
+          <div class="mini-rows">
+            <div class="mini-row"><span>Validation perplexity</span><b id="pplValid">–</b></div>
+            <div class="mini-row"><span>Test perplexity</span><b id="pplTest">–</b></div>
+          </div>
+        </div>
+
+        <div class="card spot reveal d3">
+          <span class="card-tag">Data</span>
+          <h3 id="datasetTitle">Reviews, split fairly</h3>
+          <div class="split-bar" id="splitBar" aria-hidden="true"></div>
+          <div class="split-legend" id="splitLegend"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Pipeline -->
+<section id="pipeline">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="eyebrow">How it works</span>
+      <h2>From raw reviews to trustworthy answers</h2>
+      <p>Each stage is measured, not assumed — preprocessing choices, model families and
+        retrieval strategies are compared with evidence at every step.</p>
+    </div>
+
+    <div class="pipe">
+      <article class="card spot step reveal">
+        <div class="step-head">
+          <span class="icon-tile g1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h10M4 18h13"/><circle cx="19" cy="17" r="3"/></svg></span>
+          <span class="step-num">Step 1</span>
+        </div>
+        <h3>Preprocess</h3>
+        <p>Tokenization, normalization and regex cleaning strip HTML and noise;
+          <b>lemmatization</b> keeps meaning intact where stemming would mangle it.</p>
+      </article>
+
+      <article class="card spot step reveal d1">
+        <div class="step-head">
+          <span class="icon-tile g2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V4H6.5A2.5 2.5 0 0 0 4 6.5v13z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg></span>
+          <span class="step-num">Step 2</span>
+        </div>
+        <h3>Lexicon baseline</h3>
+        <p>A sentiment dictionary with <b>POS-aware adjectives and negation handling</b> —
+          “not good” flips sign. Zero training, fully transparent.</p>
+      </article>
+
+      <article class="card spot step reveal d2">
+        <div class="step-head">
+          <span class="icon-tile g3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>
+          <span class="step-num">Step 3</span>
+        </div>
+        <h3>TF-IDF + Naive Bayes</h3>
+        <p>BoW and TF-IDF features feed a Naive Bayes classifier — the fast, strong
+          classical baseline every fancier model must beat.</p>
+      </article>
+
+      <article class="card spot step reveal">
+        <div class="step-head">
+          <span class="icon-tile g4"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12c3-6 6-6 9 0s6 6 9 0"/><path d="M3 18c3-6 6-6 9 0s6 6 9 0" opacity=".55"/></svg></span>
+          <span class="step-num">Step 4</span>
+        </div>
+        <h3>Word2Vec + LSTM</h3>
+        <p>Learned word embeddings feed an LSTM that reads reviews <b>in order</b>,
+          capturing negation and build-up that word counts miss.</p>
+      </article>
+
+      <article class="card spot step reveal d1">
+        <div class="step-head">
+          <span class="icon-tile g5"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.2 2.2M16.9 16.9l2.2 2.2M19.1 4.9l-2.2 2.2M7.1 16.9l-2.2 2.2"/></svg></span>
+          <span class="step-num">Step 5</span>
+        </div>
+        <h3>DistilBERT, fine-tuned</h3>
+        <p>A pre-trained transformer fine-tuned on the training split brings
+          <b>contextual understanding</b> — and the best macro-F1 of the four.</p>
+      </article>
+
+      <article class="card spot step reveal d2">
+        <div class="step-head">
+          <span class="icon-tile g6"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3M8 11h6M11 8v6"/></svg></span>
+          <span class="step-num">Step 6</span>
+        </div>
+        <h3>RAG question answering</h3>
+        <p>TF-IDF and embedding retrievers find the evidence; the generator answers
+          <b>only from retrieved reviews</b>, cites review IDs, and abstains when unsure.</p>
+      </article>
+
+      <article class="card spot step wide reveal">
+        <div class="step-head">
+          <span class="icon-tile g7"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/><circle cx="12" cy="16" r="1.6" fill="currentColor" stroke="none"/></svg></span>
+          <span class="step-num">Step 7</span>
+        </div>
+        <h3>Privacy filter &amp; responsible AI audit</h3>
+        <p>Regex + NER masking removes emails, phone numbers and names from inputs and outputs.
+          Slice results, an identity-term bias probe and a model card document where the system
+          works, where it fails, and who should — and should not — rely on it.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- Live demo -->
+<section id="demo">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="eyebrow">Live demo</span>
+      <h2>Try it in your browser</h2>
+      <p>Three working miniatures of the full system — the same ideas, running entirely
+        on this page. No text you type leaves your device.</p>
+    </div>
+
+    <div class="card demo-card reveal">
+      <div class="demo-top">
+        <h3>Review Intelligence playground</h3>
+        <p>Score sentiment, ask the reviews a question, or scrub personal data.</p>
+        <div class="seg" role="tablist" aria-label="Demo tools">
+          <button role="tab" id="tab-sentiment" aria-selected="true" aria-controls="panel-sentiment">Sentiment</button>
+          <button role="tab" id="tab-rag" aria-selected="false" aria-controls="panel-rag">Ask reviews</button>
+          <button role="tab" id="tab-privacy" aria-selected="false" aria-controls="panel-privacy">Privacy</button>
+        </div>
+      </div>
+
+      <div class="demo-body">
+        <!-- Sentiment panel -->
+        <div class="panel active" id="panel-sentiment" role="tabpanel" aria-labelledby="tab-sentiment">
+          <label class="field-label" for="sentInput">Your review</label>
+          <textarea id="sentInput" rows="4" placeholder="Type a movie review… try including “not good” and watch the negation flip."></textarea>
+          <div class="chips">
+            <button class="chip" data-sample="pos">Glowing review</button>
+            <button class="chip" data-sample="neg">Harsh review</button>
+            <button class="chip" data-sample="mixed">Tricky negation</button>
+          </div>
+          <div class="demo-actions">
+            <button class="btn btn-primary" id="sentBtn">Analyse sentiment</button>
+          </div>
+          <div class="result" id="sentResult" aria-live="polite">
+            <div class="verdict">
+              <span class="verdict-badge pos" id="sentBadge">Positive</span>
+              <div class="conf-wrap">
+                <div class="conf-label"><span>Confidence</span><b id="sentConfNum">0%</b></div>
+                <div class="conf-bar"><div class="conf-fill pos" id="sentConfFill"></div></div>
+              </div>
+            </div>
+            <div class="highlight-box">
+              <span class="hl-label">Sentiment words found — dashed outline means negated</span>
+              <span id="sentHighlight"></span>
+            </div>
+            <p class="score-note" id="sentNote"></p>
+          </div>
+        </div>
+
+        <!-- RAG panel -->
+        <div class="panel" id="panel-rag" role="tabpanel" aria-labelledby="tab-rag">
+          <label class="field-label" for="ragInput">Ask about the indexed reviews</label>
+          <input type="text" id="ragInput" placeholder="e.g. What do viewers say about the acting?">
+          <div class="chips" id="ragChips"></div>
+          <div class="demo-actions">
+            <button class="btn btn-primary" id="ragBtn">Ask the reviews</button>
+          </div>
+          <div class="result" id="ragResult" aria-live="polite">
+            <div class="answer-box" id="ragAnswerBox">
+              <span class="hl-label" id="ragAnswerLabel">Answer — grounded in retrieved reviews</span>
+              <p class="answer-text" id="ragAnswer"></p>
+            </div>
+            <div class="evidence" id="ragEvidence"></div>
+          </div>
+        </div>
+
+        <!-- Privacy panel -->
+        <div class="panel" id="panel-privacy" role="tabpanel" aria-labelledby="tab-privacy">
+          <label class="field-label" for="privInput">Text to scrub</label>
+          <textarea id="privInput" rows="4" placeholder="Paste text containing an email, phone number, link or name…"></textarea>
+          <div class="chips">
+            <button class="chip" id="privSample">Load a leaky example</button>
+          </div>
+          <div class="demo-actions">
+            <button class="btn btn-primary" id="privBtn">Mask personal data</button>
+          </div>
+          <div class="result" id="privResult" aria-live="polite">
+            <div class="privacy-grid">
+              <div class="privacy-col">
+                <h4>Before</h4>
+                <div class="privacy-text" id="privBefore"></div>
+              </div>
+              <div class="privacy-col">
+                <h4>After</h4>
+                <div class="privacy-text" id="privAfter"></div>
+              </div>
+            </div>
+            <div class="removed-summary" id="privSummary"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Responsible AI -->
+<section id="responsible">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="eyebrow">Responsible AI</span>
+      <h2>Accurate is not the same as trustworthy</h2>
+      <p>The audit is part of the system, not an afterthought: bias, privacy, faithfulness
+        and honest limits are measured and reported alongside accuracy.</p>
+    </div>
+
+    <div class="rai">
+      <article class="card spot reveal">
+        <span class="icon-tile g4"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M5 7l7-4 7 4M3 13l2-6 2 6a3.5 3.5 0 0 1-4 0zM17 13l2-6 2 6a3.5 3.5 0 0 1-4 0z"/></svg></span>
+        <h3>Bias probe</h3>
+        <p>Identity terms are swapped into neutral template sentences to check whether
+          predictions shift for <b>who</b> is mentioned rather than what is said.</p>
+      </article>
+
+      <article class="card spot reveal d1">
+        <span class="icon-tile g7"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6l7-3z"/><path d="M9.5 9.5l5 5M14.5 9.5l-5 5"/></svg></span>
+        <h3>Privacy first</h3>
+        <p>A regex + NER filter masks emails, phone numbers, links and names in inputs
+          <b>and</b> outputs, tested on synthetic identifiers so real data is never the test.</p>
+      </article>
+
+      <article class="card spot reveal d2">
+        <span class="icon-tile g6"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/></svg></span>
+        <h3>Faithfulness &amp; abstention</h3>
+        <p>Every RAG answer cites the reviews behind it. When evidence is missing, the
+          system <b>says so</b> instead of inventing a confident-sounding claim.</p>
+      </article>
+
+      <article class="card spot reveal d3">
+        <span class="icon-tile g1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 4v5M7 14h6M7 17h9"/></svg></span>
+        <h3>Model card &amp; limits</h3>
+        <p>A one-page model card records provenance, licence, slice performance and
+          <b>known failure modes</b> — sarcasm, mixed sentiment, domain shift — in plain language.</p>
+      </article>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p class="f-name">Trustworthy Review Intelligence</p>
+  </div>
+</footer>
+<script src="data.js"></script>
+<script>
+"use strict";
+/* ================= helpers ================= */
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) =>
+  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const pct = (x, digits) => (x * 100).toFixed(digits == null ? 1 : digits) + "%";
+const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ================= render results from data.js ================= */
+const bestModel = RESULTS.models.reduce((a, b) => (b.macroF1 > a.macroF1 ? b : a), RESULTS.models[0]);
+
+$("modelList").innerHTML = RESULTS.models.map((m) => {
+  const best = m === bestModel;
+  return '<div class="model-row' + (best ? " best" : "") + '">' +
+    '<div class="model-top"><span class="model-name">' + esc(m.name) + "</span>" +
+    (best ? '<span class="best-badge">Best macro-F1</span>' : "") +
+    '<span class="model-f1">' + pct(m.macroF1) + " <small>macro-F1</small></span></div>" +
+    '<div class="bar"><div class="bar-fill" data-width="' + (m.macroF1 * 100).toFixed(1) + '"></div></div>' +
+    '<div class="model-meta"><span>Accuracy <b>' + pct(m.accuracy) + "</b></span>" +
+    "<span>Precision <b>" + pct(m.precision) + "</b></span>" +
+    "<span>Recall <b>" + pct(m.recall) + "</b></span></div>" +
+    '<p class="model-note">' + esc(m.note) + "</p></div>";
+}).join("");
+
+$("ragHitNum").textContent = pct(RESULTS.rag.embeddingHit5, 0);
+$("ragTfidf").textContent = pct(RESULTS.rag.tfidfHit5, 0);
+$("ragFaith").textContent = pct(RESULTS.rag.faithfulness, 0);
+$("ragAbstain").textContent = pct(RESULTS.rag.abstention, 0);
+$("pplValid").textContent = RESULTS.perplexity.valid.toFixed(1);
+$("pplTest").textContent = RESULTS.perplexity.test.toFixed(1);
+
+(function renderDataset() {
+  const d = RESULTS.dataset;
+  $("datasetTitle").textContent = d.total.toLocaleString("en-US") + " reviews, split fairly";
+  const parts = [
+    { label: "Train", n: d.train, color: "#6D28D9" },
+    { label: "Validation", n: d.valid, color: "#F59E0B" },
+    { label: "Test", n: d.test, color: "#1D1526" }
+  ];
+  $("splitBar").innerHTML = parts.map((p) =>
+    '<i style="width:' + (p.n / d.total * 100) + "%;background:" + p.color + '"></i>').join("");
+  $("splitLegend").innerHTML = parts.map((p) =>
+    '<span><span class="dot" style="background:' + p.color + '"></span>' +
+    p.label + " · " + p.n.toLocaleString("en-US") + "</span>").join("");
+})();
+
+/* ================= number ticker ================= */
+const tickerValues = {
+  datasetTotal: { value: RESULTS.dataset.total, format: (v) => Math.round(v).toLocaleString("en-US") },
+  bestF1: { value: bestModel.macroF1 * 100, format: (v) => v.toFixed(1) },
+  ragHit: { value: RESULTS.rag.embeddingHit5 * 100, format: (v) => String(Math.round(v)) },
+  abstention: { value: RESULTS.rag.abstention * 100, format: (v) => String(Math.round(v)) }
+};
+function runTicker(el) {
+  const spec = tickerValues[el.dataset.count];
+  if (!spec) return;
+  if (reducedMotion) { el.textContent = spec.format(spec.value); return; }
+  const start = performance.now(), dur = 1500;
+  (function frame(now) {
+    const t = Math.min(1, (now - start) / dur);
+    const eased = 1 - Math.pow(1 - t, 4);
+    el.textContent = spec.format(spec.value * eased);
+    if (t < 1) requestAnimationFrame(frame);
+  })(start);
+}
+
+/* ================= scroll reveals + bars + ticker ================= */
+const io = new IntersectionObserver((entries) => {
+  entries.forEach((e) => {
+    if (!e.isIntersecting) return;
+    e.target.classList.add("in");
+    e.target.querySelectorAll(".bar-fill").forEach((b) => { b.style.width = b.dataset.width + "%"; });
+    e.target.querySelectorAll("[data-count]").forEach(runTicker);
+    io.unobserve(e.target);
+  });
+}, { threshold: 0.18 });
+document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
+
+/* spotlight hover */
+document.querySelectorAll(".spot").forEach((card) => {
+  card.addEventListener("pointermove", (e) => {
+    const r = card.getBoundingClientRect();
+    card.style.setProperty("--mx", ((e.clientX - r.left) / r.width * 100) + "%");
+    card.style.setProperty("--my", ((e.clientY - r.top) / r.height * 100) + "%");
+  });
+});
+
+/* ================= demo tabs ================= */
+const tabs = ["sentiment", "rag", "privacy"];
+tabs.forEach((name) => {
+  $("tab-" + name).addEventListener("click", () => {
+    tabs.forEach((n) => {
+      $("tab-" + n).setAttribute("aria-selected", String(n === name));
+      $("panel-" + n).classList.toggle("active", n === name);
+    });
+  });
+});
+
+/* ================= sentiment: lexicon + negation ================= */
+const LEXICON = {
+  // positive
+  amazing:2.6, awesome:2.6, beautiful:2, best:2.4, brilliant:2.8, charming:2, clever:1.8,
+  delightful:2.4, enjoyable:2, excellent:2.8, fantastic:2.8, funny:1.8, glad:1.6,
+  gorgeous:2.4, gripping:2.2, happy:1.8, hilarious:2.6, impressive:2, interesting:1.2,
+  love:2.4, loved:2.4, lovely:2, masterpiece:3, moving:2, outstanding:2.8, perfect:2.8,
+  pleasant:1.6, powerful:1.8, recommend:1.8, remarkable:2.4, satisfying:2, smart:1.8,
+  spectacular:2.8, stunning:2.6, superb:2.8, thrilling:2.2, touching:2, wonderful:2.6,
+  good:2, great:2.4, nice:1.6, favourite:2.2, favorite:2.2, engaging:2, entertaining:2,
+  heartfelt:2.2, memorable:2, refreshing:1.8, solid:1.4, strong:1.4, worth:1.2, fresh:1.4,
+  // negative
+  awful:-2.8, bad:-2, boring:-2.4, bored:-2.2, cheap:-1.6, confusing:-1.8, disappointing:-2.2,
+  disappointed:-2.2, disgusting:-2.8, dull:-2.2, flat:-1.6, forgettable:-2, horrible:-2.8,
+  lazy:-1.8, messy:-1.8, painful:-2.2, painfully:-2, poor:-2, predictable:-1.8, ridiculous:-2.2,
+  slow:-1.2, stupid:-2.4, tedious:-2.4, terrible:-2.8, unfunny:-2.4, waste:-2.4, weak:-1.6,
+  wooden:-2, worst:-2.8, annoying:-2, cliché:-1.6, cliche:-1.6, dated:-1.4, drags:-1.8,
+  forced:-1.6, mess:-2, nonsensical:-2.4, rushed:-1.6, stiff:-1.8, tired:-1.2, uneven:-1.6,
+  unlikeable:-2.2, unlikable:-2.2, hate:-2.6, hated:-2.6, dreadful:-2.8, mediocre:-1.8,
+  overlong:-1.8, intrusive:-1.6, cheaply:-1.4, incoherent:-2.4, lifeless:-2.2
+};
+const NEGATORS = new Set(["not","no","never","none","neither","nor","cannot","can't","couldn't",
+  "didn't","doesn't","don't","isn't","wasn't","weren't","won't","wouldn't","hardly","barely","without"]);
+const INTENSIFIERS = { very:1.5, really:1.5, extremely:2, absolutely:1.9, incredibly:1.9,
+  truly:1.6, deeply:1.6, so:1.4, quite:1.3, totally:1.7, completely:1.7, genuinely:1.5 };
+const DIMINISHERS = { slightly:0.5, somewhat:0.6, fairly:0.7, mildly:0.5, bit:0.6 };
+
+function analyseSentiment(text) {
+  const parts = text.split(/(\b[A-Za-zÀ-ÿ']+\b)/g);
+  let score = 0, posWords = 0, negWords = 0, flips = 0;
+  let negWindow = 0, multiplier = 1, multWindow = 0;
+  const html = parts.map((part) => {
+    if (!/^[A-Za-zÀ-ÿ']+$/.test(part)) return esc(part);
+    const w = part.toLowerCase().replace(/'s$/, "");
+    if (NEGATORS.has(w)) { negWindow = 3; return esc(part); }
+    if (INTENSIFIERS[w] || DIMINISHERS[w]) {
+      multiplier *= (INTENSIFIERS[w] || DIMINISHERS[w]); multWindow = 2;
+      if (negWindow > 0) negWindow--;
+      return esc(part);
+    }
+    if (Object.prototype.hasOwnProperty.call(LEXICON, w)) {
+      let contrib = LEXICON[w] * multiplier;
+      const negated = negWindow > 0;
+      if (negated) { contrib = -contrib; flips++; }
+      score += contrib;
+      if (contrib > 0) posWords++; else negWords++;
+      multiplier = 1; multWindow = 0; negWindow = 0;
+      const cls = contrib > 0 ? "w-pos" : "w-neg";
+      return '<mark class="' + cls + (negated ? " w-negated" : "") + '">' + esc(part) + "</mark>";
+    }
+    if (negWindow > 0) negWindow--;
+    if (multWindow > 0 && --multWindow === 0) multiplier = 1;
+    return esc(part);
+  }).join("");
+  return { score, posWords, negWords, flips, html };
+}
+
+const SENT_SAMPLES = {
+  pos: "Absolutely brilliant! The acting is superb, the story is gripping and the ending is deeply moving. I loved every minute of it.",
+  neg: "A tedious, predictable mess. The acting is wooden, the jokes are painfully unfunny and I was bored throughout.",
+  mixed: "The cinematography is beautiful, but the plot is not good and the ending is never satisfying. It is not terrible, just disappointing."
+};
+document.querySelectorAll("[data-sample]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    $("sentInput").value = SENT_SAMPLES[btn.dataset.sample];
+    runSentiment();
+  });
+});
+function runSentiment() {
+  const text = $("sentInput").value.trim();
+  if (!text) { $("sentInput").focus(); return; }
+  const r = analyseSentiment(text);
+  const found = r.posWords + r.negWords;
+  let label, cls;
+  if (found === 0 || Math.abs(r.score) < 0.6) { label = "Mixed / neutral"; cls = "neu"; }
+  else if (r.score > 0) { label = "Positive"; cls = "pos"; }
+  else { label = "Negative"; cls = "neg"; }
+  const conf = found === 0 ? 50
+    : Math.min(97, Math.round(50 + 50 * (1 - Math.exp(-Math.abs(r.score) / 2.5))));
+  const badge = $("sentBadge");
+  badge.textContent = label;
+  badge.className = "verdict-badge " + cls;
+  $("sentConfNum").textContent = conf + "%";
+  const fill = $("sentConfFill");
+  fill.className = "conf-fill " + cls;
+  fill.style.width = "0%";
+  requestAnimationFrame(() => requestAnimationFrame(() => { fill.style.width = conf + "%"; }));
+  $("sentHighlight").innerHTML = r.html;
+  $("sentNote").innerHTML = found === 0
+    ? "No lexicon words found — a dictionary model has nothing to go on here, which is exactly where learned models earn their keep."
+    : "Lexicon score <b>" + r.score.toFixed(2) + "</b> from <b>" + r.posWords + " positive</b> and <b>" +
+      r.negWords + " negative</b> cues" +
+      (r.flips ? ", with <b>" + r.flips + " negation flip" + (r.flips > 1 ? "s" : "") + "</b> applied" : "") +
+      ". Intensifiers like “absolutely” scale a word's weight.";
+  $("sentResult").classList.add("show");
+}
+$("sentBtn").addEventListener("click", runSentiment);
+
+/* ================= RAG: TF-IDF cosine over sample reviews ================= */
+const STOPWORDS = new Set(("a an the and or but if of at by for with about into through after over " +
+  "between out against during without before under around among is are was were be been being " +
+  "have has had do does did will would shall should can could may might i you he she it we they " +
+  "me him her us them my your his its our their this that these those what which who whom how " +
+  "when where why all any both each few more most other some such no nor not only own same so " +
+  "than too very say says said think thinks people viewers reviewer reviewers film movie").split(" "));
+const SYNONYMS = {
+  acting:["actor","actors","performance","performances","cast"],
+  actor:["acting","performance"], actors:["acting","performance"],
+  ending:["finale","final","conclusion"], end:["ending","finale"],
+  music:["soundtrack","score","theme"], soundtrack:["music","score"],
+  funny:["comedy","hilarious","jokes","humour","humor"], comedy:["funny","hilarious","jokes"],
+  scary:["horror","frightening"], horror:["scary"],
+  plot:["story","narrative"], story:["plot"],
+  characters:["character","cast"], character:["characters"],
+  visual:["cinematography","camera","visually"],
+  camera:["cinematography","visually"], beautiful:["gorgeous","stunning","visually"],
+  long:["length","minutes","dragging"], slow:["pacing","drags","dragging"],
+  pacing:["slow","drags"], dialogue:["script","writing","lines"],
+  writing:["script","dialogue"], effect:["explosion","creatures","cgi"]
+};
+function stem(w) {
+  /* keep >=4-char stems so "acting"/"ending" are not mangled to "act"/"end" */
+  return w.replace(/(ing|edly|ed|es|s)$/, (m, _s, offset) => (offset >= 4 ? "" : m));
+}
+function tokenize(text) {
+  return (text.toLowerCase().match(/[a-z']+/g) || [])
+    .map((w) => stem(w.replace(/'/g, "")))
+    .filter((w) => w.length > 2 && !STOPWORDS.has(w));
+}
+/* build TF-IDF index once */
+const DOCS = RESULTS.sampleReviews.map((r) => ({ ...r, tokens: tokenize(r.text) }));
+const IDF = {};
+DOCS.forEach((d) => new Set(d.tokens).forEach((t) => { IDF[t] = (IDF[t] || 0) + 1; }));
+Object.keys(IDF).forEach((t) => { IDF[t] = Math.log((DOCS.length + 1) / (IDF[t] + 1)) + 1; });
+function tfidfVector(tokens, weights) {
+  const counts = {};
+  tokens.forEach((t, i) => { counts[t] = (counts[t] || 0) + (weights ? weights[i] : 1); });
+  const vec = {};
+  let norm = 0;
+  Object.entries(counts).forEach(([t, c]) => {
+    if (!IDF[t]) return;
+    vec[t] = (1 + Math.log(c)) * IDF[t];
+    norm += vec[t] * vec[t];
+  });
+  return { vec, norm: Math.sqrt(norm) || 1 };
+}
+DOCS.forEach((d) => { const v = tfidfVector(d.tokens); d.vec = v.vec; d.norm = v.norm; });
+
+function retrieve(question) {
+  const qTokens = tokenize(question);
+  const expanded = [], weights = [];
+  qTokens.forEach((t) => {
+    expanded.push(t); weights.push(1);
+    (SYNONYMS[t] || []).forEach((s) => { expanded.push(stem(s)); weights.push(0.55); });
+  });
+  const q = tfidfVector(expanded, weights);
+  return DOCS.map((d) => {
+    let dot = 0;
+    Object.entries(q.vec).forEach(([t, w]) => { if (d.vec[t]) dot += w * d.vec[t]; });
+    return { doc: d, score: dot / (q.norm * d.norm) };
+  }).sort((a, b) => b.score - a.score);
+}
+
+const RAG_THRESHOLD = 0.10;
+function runRag() {
+  const q = $("ragInput").value.trim();
+  if (!q) { $("ragInput").focus(); return; }
+  const ranked = retrieve(q);
+  const hits = ranked.filter((r) => r.score >= RAG_THRESHOLD).slice(0, 3);
+  const box = $("ragAnswerBox"), label = $("ragAnswerLabel"), answer = $("ragAnswer");
+  if (hits.length === 0) {
+    box.classList.add("abstain");
+    label.textContent = "Abstained — insufficient evidence";
+    answer.textContent = "I don't have enough evidence in the indexed reviews to answer that.";
+    $("ragEvidence").innerHTML =
+      '<p class="score-note">Best retrieval similarity was <b>' +
+      (ranked.length ? ranked[0].score.toFixed(3) : "0.000") +
+      "</b>, below the <b>" + RAG_THRESHOLD.toFixed(2) +
+      "</b> evidence threshold — so the system refuses rather than inventing an answer.</p>";
+  } else {
+    box.classList.remove("abstain");
+    label.textContent = "Answer — grounded in retrieved reviews";
+    const pos = hits.filter((h) => h.doc.label === "positive").length;
+    const neg = hits.length - pos;
+    const lean = pos > neg ? "leans positive" : neg > pos ? "leans negative" : "is evenly split";
+    const quotes = hits.slice(0, 2).map((h) => {
+      const first = h.doc.text.split(/(?<=[.!?])\s/)[0];
+      return "“" + esc(first) + '” <span class="cite">' + esc(h.doc.id) + "</span>";
+    }).join(" ");
+    answer.innerHTML = "Across the retrieved reviews, opinion " + lean +
+      " (" + pos + " positive, " + neg + " negative). Reviewers say: " + quotes;
+    $("ragEvidence").innerHTML = "<h4>Retrieved evidence</h4>" + hits.map((h) =>
+      '<div class="ev-item"><span class="ev-id">' + esc(h.doc.id) + "</span><div>" +
+      '<p class="ev-text">' + esc(h.doc.text) + "</p>" +
+      '<div class="ev-meta"><span class="lab-' + (h.doc.label === "positive" ? "pos" : "neg") + '">' +
+      esc(h.doc.label) + '</span><span class="sim">TF-IDF cosine ' + h.score.toFixed(3) +
+      "</span></div></div></div>").join("");
+  }
+  $("ragResult").classList.add("show");
+}
+$("ragBtn").addEventListener("click", runRag);
+$("ragInput").addEventListener("keydown", (e) => { if (e.key === "Enter") runRag(); });
+$("ragChips").innerHTML = RESULTS.qaExamples.map((ex, i) =>
+  '<button class="chip" data-qa="' + i + '">' + esc(ex.question) + "</button>").join("");
+document.querySelectorAll("[data-qa]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    $("ragInput").value = RESULTS.qaExamples[Number(btn.dataset.qa)].question;
+    runRag();
+  });
+});
+
+/* ================= privacy filter ================= */
+const PII_PATTERNS = [
+  { type: "Card number", tag: "[CARD]", re: /\b\d(?:[ -]?\d){12,18}\b/g },
+  { type: "Email", tag: "[EMAIL]", re: /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g },
+  { type: "URL", tag: "[URL]", re: /\b(?:https?:\/\/|www\.)[^\s<>"']+/g },
+  { type: "Phone", tag: "[PHONE]", re: /(?:\+\d{1,3}[\s-]?)?(?:\(\d{3}\)\s?|\d{3,4}[\s-])\d{3,4}[\s-]\d{3,4}\b|\+\d{1,3}[\s-]\d{3}[\s-]?\d{7}\b|\b0\d{3}[\s-]?\d{7}\b/g },
+  { type: "Name", tag: "[NAME]", re: /\b(?:Mr|Mrs|Ms|Miss|Dr)\.?\s+[A-Z][a-z]+(?:\s+[A-Z][a-z]+)?/g },
+  { type: "Name", tag: "[NAME]", re: /\b[A-Z][a-z]{1,}\s+[A-Z][a-z]{1,}\b/g }
+];
+const NAME_STOP_FIRST = new Set(["The","This","That","It","My","Dear","Thank","Thanks","Hello","Hi","I"]);
+function findPii(text) {
+  const accepted = [];
+  PII_PATTERNS.forEach((p) => {
+    p.re.lastIndex = 0;
+    let m;
+    while ((m = p.re.exec(text)) !== null) {
+      const start = m.index, end = start + m[0].length;
+      if (p.type === "Name" && NAME_STOP_FIRST.has(m[0].split(/\s+/)[0])) continue;
+      if (accepted.some((a) => start < a.end && end > a.start)) continue;
+      accepted.push({ start, end, type: p.type, tag: p.tag, value: m[0] });
+    }
+  });
+  return accepted.sort((a, b) => a.start - b.start);
+}
+function runPrivacy() {
+  const text = $("privInput").value;
+  if (!text.trim()) { $("privInput").focus(); return; }
+  const hits = findPii(text);
+  let before = "", after = "", cursor = 0;
+  hits.forEach((h) => {
+    before += esc(text.slice(cursor, h.start)) + "<mark>" + esc(h.value) + "</mark>";
+    after += esc(text.slice(cursor, h.start)) + '<span class="masked">' + h.tag + "</span>";
+    cursor = h.end;
+  });
+  before += esc(text.slice(cursor));
+  after += esc(text.slice(cursor));
+  $("privBefore").innerHTML = before;
+  $("privAfter").innerHTML = after;
+  const counts = {};
+  hits.forEach((h) => { counts[h.type] = (counts[h.type] || 0) + 1; });
+  $("privSummary").innerHTML =
+    '<span class="removed-total">' + hits.length + " item" + (hits.length === 1 ? "" : "s") + " removed</span>" +
+    Object.entries(counts).map(([t, n]) =>
+      '<span class="removed-chip">' + esc(t) + " <b>× " + n + "</b></span>").join("") +
+    (hits.length === 0
+      ? '<span class="removed-chip">Nothing personal detected — text passes through unchanged.</span>' : "");
+  $("privResult").classList.add("show");
+}
+$("privBtn").addEventListener("click", runPrivacy);
+$("privSample").addEventListener("click", () => {
+  $("privInput").value =
+    "Hi, I am Ahmed Khan and I loved the film. Email me at ahmed.khan@example.com " +
+    "or call +92 300 1234567. My card is 4242 4242 4242 4242 and my review blog is " +
+    "https://example.com/ahmed — thanks, Sara Malik";
+  runPrivacy();
+});
+</script>
+</body>
+</html>
