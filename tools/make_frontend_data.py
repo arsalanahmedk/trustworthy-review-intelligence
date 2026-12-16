@@ -27,7 +27,7 @@ for topic in topics:
                 seen.add(row.review_id)
                 picked.append({"id": row.review_id,
                                "label": "positive" if label else "negative",
-                               "text": re.sub(r"\s+", " ", row.text)[:340].strip() + "…"})
+                               "text": re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", row.text))[:340].strip() + "…"})
                 break
 picked = picked[:24]
 
