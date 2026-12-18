@@ -77,14 +77,40 @@ def tfidf_vector(tokens):
     return {i: v / norm for i, v in vec.items()}
 
 
-# --- privacy: same regex patterns as src/tri.py PII_PATTERNS + HANDLE ---
+# --- privacy: pipeline regex patterns (src/tri.py PII_PATTERNS + HANDLE)
+# extended at the serving layer for obfuscated forms people actually use
+# to slip past filters: "name dot x at gmail dot com", "a[at]b[dot]pk",
+# numbers spelled out in words, digits spaced one by one, dotted cards,
+# spaced CNICs/handles, "site dot com slash page". ---
+_NUM_WORD = r"(?:zero|oh|one|two|three|four|five|six|seven|eight|nine)"
 PII_PATTERNS = [
     ("EMAIL", re.compile(r"\b[\w.+-]+@[\w-]+\.[\w.]+\b")),
-    ("CARD", re.compile(r"\b(?:\d[ -]?){13,16}\b")),
-    ("PHONE", re.compile(r"(?:\+\d{1,3}[ -]?)?(?:\(?\d{3,4}\)?[ -]?)\d{3,4}[ -]?\d{4}\b")),
+    # obfuscated email: local (dot word)* at/[at]/(at) domain (dot tld)+
+    ("EMAIL", re.compile(
+        r"\b[\w]+(?:\s*(?:\[dot\]|\(dot\)|\bdot\b)\s*[\w]+|\.[\w]+)*\s*"
+        r"(?:\[at\]|\(at\)|\bat\b)\s*"
+        r"[\w]+(?:\s*(?:\[dot\]|\(dot\)|\bdot\b)\s*[\w]+|\.[\w]+)+\b",
+        re.IGNORECASE)),
     ("URL", re.compile(r"https?://\S+|www\.\S+")),
-    ("CNIC", re.compile(r"\b\d{5}-\d{7}-\d\b")),
-    ("HANDLE", re.compile(r"@[A-Za-z0-9_]{2,}")),
+    # word-form URL: drive dot example dot com (slash page)?
+    ("URL", re.compile(
+        r"\b[\w]+(?:\s+dot\s+[\w]+)*\s+dot\s+"
+        r"(?:com|pk|net|org|io|edu|gov|info|biz)\b"
+        r"(?:\s+slash\s+[\w]+(?:\s+slash\s+[\w]+)*)?",
+        re.IGNORECASE)),
+    ("CNIC", re.compile(r"\b\d{5}[ -]\d{7}[ -]\d\b")),
+    ("CARD", re.compile(r"\b(?:\d[ .-]?){13,16}\b")),
+    # international grouped: +92-333-987-65-43
+    ("PHONE", re.compile(r"\+\d{1,3}(?:[ -]\d{2,4}){3,5}\b")),
+    ("PHONE", re.compile(r"(?:\+\d{1,3}[ -]?)?(?:\(?\d{3,4}\)?[ -]?)\d{3,4}[ -]?\d{4}\b")),
+    # digits spaced one by one: 0 3 2 1 - 5 5 5 - 7 7 8 8
+    ("PHONE", re.compile(r"\b(?:\d[\s-]{1,3}){9,12}\d\b")),
+    # number spelled out in words (7+ words): zero three zero one ...
+    ("PHONE", re.compile(
+        r"\b" + _NUM_WORD + r"(?:[\s,]+" + _NUM_WORD + r"){6,}\b",
+        re.IGNORECASE)),
+    # handle, possibly spaced/dotted: @ ahmed . raza . official
+    ("HANDLE", re.compile(r"@\s*[A-Za-z][\w]{2,}(?:\s*\.\s*[\w]+)*")),
 ]
 
 
