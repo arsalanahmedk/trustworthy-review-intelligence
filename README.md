@@ -2,7 +2,8 @@
 
 **COMP-441 Natural Language Processing — Complex Computing Problem (CCP)**
 Sentiment analysis + retrieval-augmented question answering over IMDb movie
-reviews, audited for accuracy, bias, privacy and faithfulness.
+reviews + Yelp business reviews, audited for accuracy, bias, privacy and
+faithfulness.
 Instructor: Dr. Arslan Ali Raza · Fall 2026 (BSAI / BSCS)
 
 **Live demo:** https://arsalanahmedk.github.io/trustworthy-review-intelligence/
@@ -25,9 +26,22 @@ Instructor: Dr. Arslan Ali Raza · Fall 2026 (BSAI / BSCS)
 
 ## Dataset
 
-IMDb movie reviews (Maas et al. 2011) via Hugging Face `stanfordnlp/imdb`,
-official train split. A balanced, de-duplicated subset of 4,000 reviews
-(seed 42) is split stratified 80:10:10 into train/validation/test.
+Two public corpora, combined so cross-domain generalisation is measured
+rather than assumed (the CCP recommends one corpus of 2,000–5,000 reviews;
+this project uses two of ~4,000 each):
+
+- **IMDb movie reviews** (Maas et al. 2011) via Hugging Face
+  `stanfordnlp/imdb`, official train split — 3,999 reviews after
+  de-duplication (one exact duplicate pair removed).
+- **Yelp business reviews** (Zhang et al. 2015) via Hugging Face
+  `fancyzhx/yelp_polarity`, train split — 4,000 balanced reviews
+  (1–2 stars negative, 3–4 stars positive, verified from the dataset card).
+
+Both sources go through the same cleaning pipeline (entity unescape,
+HTML/URL stripping, minimum length, exact-duplicate removal within and
+across sources). The combined 7,999-review corpus is split stratified
+80:10:10 by source+label (seed 42) into train/validation/test
+(6,399 / 800 / 800; test = 400 IMDb + 400 Yelp).
 Raw review text is **not** redistributed in this package — the code downloads
 it at run time; only review IDs and split membership are included.
 
@@ -73,7 +87,8 @@ Frontend demo: open `frontend/index.html` in a browser (or
 
 ## Acknowledgements
 
-Dataset: Maas et al. (2011) via Hugging Face `stanfordnlp/imdb`.
+Datasets: Maas et al. (2011) via Hugging Face `stanfordnlp/imdb`;
+Zhang et al. (2015) via Hugging Face `fancyzhx/yelp_polarity`.
 Pre-trained models: `prajjwal1/bert-mini` and `google/flan-t5-small`
 (Apache-2.0), spaCy `en_core_web_sm` (MIT). An AI coding assistant helped
 generate and debug code, the frontend and draft documentation under the

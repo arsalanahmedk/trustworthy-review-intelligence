@@ -41,7 +41,7 @@ def slide(title, bullets, dark=False, image=None):
 best = max(M, key=lambda k: M[k]["test"]["macro_f1"])
 slide("Trustworthy Review Intelligence", [
     "COMP-441 Natural Language Processing — Complex Computing Problem",
-    "Sentiment analysis + retrieval-augmented QA over IMDb movie reviews",
+    "Sentiment analysis + retrieval-augmented QA over IMDb + Yelp reviews",
     "Instructor: Dr. Arslan Ali Raza · Fall 2026",
     "Group: Arsalan Ahmed Khan [ID] · [Member 2] · [Member 3]",
 ], dark=True)
@@ -53,12 +53,16 @@ slide("The problem", [
     "Stakeholders conflict: accuracy vs coverage vs privacy vs compute budget",
 ])
 slide("Data and provenance", [
-    "IMDb movie reviews (Maas et al. 2011) via Hugging Face stanfordnlp/imdb",
-    f"Balanced subset: {R['dataset']['subset']:,} reviews, de-duplicated",
-    f"Stratified 80:10:10 split, seed 42 — train {R['dataset']['splits']['train']['n']:,}, "
-    f"valid {R['dataset']['splits']['valid']['n']}, test {R['dataset']['splits']['test']['n']}",
+    "Two domains: IMDb movie reviews (Maas et al. 2011) + Yelp business reviews "
+    "(Zhang et al. 2015), via Hugging Face",
+    f"Combined corpus: {R['dataset']['subset']:,} reviews "
+    f"({R['dataset']['sources']['imdb']:,} IMDb / {R['dataset']['sources']['yelp']:,} Yelp), "
+    "same cleaning + de-duplication for both",
+    f"Stratified 80:10:10 split by source+label, seed 42 — train "
+    f"{R['dataset']['splits']['train']['n']:,}, valid {R['dataset']['splits']['valid']['n']}, "
+    f"test {R['dataset']['splits']['test']['n']} (400 IMDb + 400 Yelp)",
     "Raw text not redistributed — notebook downloads it; ZIP has IDs + code",
-    "Fit on train, tune on validation, test used once",
+    "Fit on train, tune on validation, test used once; per-source slices reported",
 ])
 slide("Preprocessing and representation", [
     "Regex HTML/URL removal, contractions expanded (n't → not)",
@@ -76,7 +80,8 @@ slide("Four sentiment classifiers", [
 slide("Held-out test results", [
     f"{NAMES[k]}: accuracy {M[k]['test']['accuracy']:.3f}, "
     f"macro-F1 {M[k]['test']['macro_f1']:.3f}" for k in NAMES
-] + [f"Best: {NAMES[best]} — but Naive Bayes is the cost/accuracy winner"],
+] + [f"Best: {NAMES[best]}" + ("" if best == "tfidf_nb" else
+        " — but Naive Bayes is the cost/accuracy winner")],
     image="model_comparison.png")
 slide("Confusion matrices", [
     "Balanced classes: errors are symmetric, no class collapse",
@@ -87,12 +92,14 @@ slide("Distribution check — n-gram perplexity", [
     f"Trigram perplexity: validation {LM['valid_perplexity']:.1f}, "
     f"test {LM['test_perplexity']:.1f}",
     "Close values = no evidence of distribution shift between splits",
+    f"Per source: IMDb slice {LM['test_imdb_perplexity']:.1f}, "
+    f"Yelp slice {LM['test_yelp_perplexity']:.1f} — domains differ in predictability",
     f"Long-review slice {LM['test_long_perplexity']:.1f}, "
     f"negation slice {LM['test_negation_perplexity']:.1f}",
     "Higher-perplexity slices match weaker classifier slices",
 ], image="perplexity.png")
 slide("RAG question answering", [
-    "Index: training reviews only. 20 eval questions (15 answerable, 5 traps)",
+    "Index: training reviews only. 20 eval questions (15 answerable across both domains, 5 traps)",
     f"Hit-rate@5 — TF-IDF {RAG['tfidf_hit_at_5']:.2f} vs embedding "
     f"{RAG['embedding_hit_at_5']:.2f}",
     "flan-t5-small answers only from top-3 retrieved reviews",
@@ -104,7 +111,7 @@ slide("Responsible AI audit", [
     "Bias probe: identity-term substitution, deltas measured per group",
     f"Privacy: {R['privacy']['caught']}/{R['privacy']['planted']} planted identifiers "
     "masked (regex + NER), outputs scanned for leaks",
-    "Slice analysis: negation, mixed sentiment, long reviews are weakest",
+    "Slice analysis: per-source (IMDb vs Yelp), negation, mixed sentiment, long reviews",
     "Model card with intended use, limitations, deployment conditions",
 ])
 slide("Live demo", [
@@ -114,7 +121,7 @@ slide("Live demo", [
     "Change one parameter live: abstention threshold / lexicon negation",
 ])
 slide("Limitations and conclusions", [
-    "Binary English movie reviews only; 4,000-review subset",
+    f"Binary English reviews only; {R['dataset']['subset']:,}-review two-domain subset",
     "Transformer single seed; LSTM truncation; small generator",
     "Rules = transparency, NB = cheap accuracy, LSTM = word order, "
     "transformer = max accuracy at max cost",

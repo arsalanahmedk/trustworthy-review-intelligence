@@ -6,3 +6,6 @@ data/
 __pycache__/
 *.pyc
 run*.log
+.venv-exp/
+frontend-preview-brutalist/
+frontend-preview*/

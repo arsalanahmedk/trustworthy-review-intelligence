@@ -31,7 +31,8 @@ def make_figures(results):
         ax.text(i + 0.2, v + 0.015, f"{v:.3f}", ha="center", fontsize=9)
     ax.set_xticks(x, names, rotation=12, ha="right")
     ax.set_ylim(0, 1.05); ax.set_ylabel("Held-out test score")
-    ax.set_title("Sentiment classifiers — held-out test set (n=400)")
+    ax.set_title(f"Sentiment classifiers — held-out test set "
+                 f"(n={results['dataset']['splits']['test']['n']})")
     ax.legend(); fig.tight_layout()
     fig.savefig(os.path.join(FIG, "model_comparison.png"), dpi=200); plt.close(fig)
 
@@ -63,11 +64,14 @@ def make_figures(results):
     plt.close(fig)
 
     lm = results["language_model"]
-    fig, ax = plt.subplots(figsize=(6, 3.6))
-    labels = ["Validation", "Test", "Test: long", "Test: negation"]
+    fig, ax = plt.subplots(figsize=(7.5, 3.6))
+    labels = ["Validation", "Test", "Test:\nIMDb", "Test:\nYelp", "Test:\nlong",
+              "Test:\nnegation"]
     vals = [lm["valid_perplexity"], lm["test_perplexity"],
+            lm["test_imdb_perplexity"], lm["test_yelp_perplexity"],
             lm["test_long_perplexity"], lm["test_negation_perplexity"]]
-    ax.bar(labels, vals, color=["#6D28D9", "#8B5CF6", "#F59E0B", "#B45309"])
+    ax.bar(labels, vals, color=["#6D28D9", "#8B5CF6", "#2563EB", "#0D9488",
+                                "#F59E0B", "#B45309"])
     ax.set_ylabel("Trigram perplexity (lower = more predictable)")
     ax.set_title("N-gram language model perplexity")
     for i, v in enumerate(vals):
@@ -146,12 +150,20 @@ def assemble_and_save(splits, lex, nb, neighbours, lstm, bert, lm, privacy,
     lstm_seed_f1 = [tri.metrics(test.label.values, lstm[s]["pred_test"])["macro_f1"]
                     for s in sorted(lstm)]
     results = {
-        "dataset": {"name": "IMDb movie reviews (Maas et al. 2011) via Hugging Face "
-                            "stanfordnlp/imdb, official train split",
+        "dataset": {"name": "Combined two-domain review corpus: IMDb movie reviews "
+                            "(Maas et al. 2011) via Hugging Face stanfordnlp/imdb, "
+                            "official train split + Yelp business reviews "
+                            "(Zhang et al. 2015) via Hugging Face "
+                            "fancyzhx/yelp_polarity, train split",
                     "subset": int(sum(len(p) for p in splits.values())),
+                    "sources": {s: int(sum((p.source == s).sum()
+                                           for p in splits.values()))
+                                for s in ("imdb", "yelp")},
                     "splits": {k: {"n": int(len(v)),
                                    "positive": int((v.label == 1).sum()),
                                    "negative": int((v.label == 0).sum()),
+                                   "imdb": int((v.source == "imdb").sum()),
+                                   "yelp": int((v.source == "yelp").sum()),
                                    "mean_words": float(v.n_words.mean())}
                                for k, v in splits.items()},
                     "seed": 42},

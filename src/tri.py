@@ -2,12 +2,14 @@
 
 Stages are plain functions taking/returning a context dict so the Jupyter
 notebook and run_all.py execute exactly the same code path.
-Dataset: IMDb movie reviews (Maas et al. 2011) via Hugging Face
-`stanfordnlp/imdb`, official train split, reproducible 4,000-review subset.
+Dataset: a combined two-domain review corpus — IMDb movie reviews
+(Maas et al. 2011) via Hugging Face `stanfordnlp/imdb` plus Yelp business
+reviews (Zhang et al. 2015) via Hugging Face `fancyzhx/yelp_polarity`,
+~4,000 balanced reviews per source, 7,999 after de-duplication.
 Raw review text is never written into the submission ZIP; it is downloaded
 at run time and cached only locally under data/ (excluded from the ZIP).
 """
-import hashlib, json, math, os, random, re, time
+import hashlib, html, json, math, os, random, re, time
 from collections import Counter, defaultdict
 
 import numpy as np
@@ -36,16 +38,24 @@ def set_seeds(seed=SEED):
 
 
 # ---------------------------------------------------------------- data
-def load_data(n_total=4000, seed=SEED):
-    """Download IMDb, de-duplicate, sample balanced subset, stratified split."""
-    from datasets import load_dataset
-    from sklearn.model_selection import train_test_split
+def _clean_hash(text):
+    """Hash of fully cleaned text — the de-duplication key for both sources."""
+    t = re.sub(r"\s+", " ", clean_text(html.unescape(text)).lower()).strip()
+    return hashlib.md5(t.encode()).hexdigest()
+
+
+def _load_imdb(n_total, seed):
+    """IMDb subset: balanced sample from the official train split, then the
+    same cleaning/de-duplication applied to Yelp (drops 1 exact duplicate
+    pair that raw-text hashing at sampling time misses -> 3,999 reviews)."""
     cache = os.path.join(DATA, "reviews_cache.csv")
     if os.path.exists(cache):
         df = pd.read_csv(cache)
         if len(df) == n_total:
-            print(f"Loaded cached subset: {len(df)} reviews")
-            return _split(df, seed)
+            print(f"Loaded cached IMDb subset: {len(df)} reviews")
+            df["source"] = "imdb"
+            return df
+    from datasets import load_dataset
     ds = load_dataset("stanfordnlp/imdb", split="train")
     rows, seen = [], set()
     for i, ex in enumerate(ds):
@@ -62,13 +72,86 @@ def load_data(n_total=4000, seed=SEED):
     sub.to_csv(cache, index=False)
     print(f"IMDb train pool after dedup: {len(df)}; sampled subset: {len(sub)} "
           f"({(sub.label==1).sum()} positive / {(sub.label==0).sum()} negative)")
-    return _split(sub, seed)
+    sub["source"] = "imdb"
+    return sub
+
+
+def _load_yelp(n_total, seed, imdb_hashes):
+    """Yelp polarity subset: balanced sample from the train split.
+    Label semantics verified from the dataset card: class 1 = negative
+    (1-2 stars), class 2 = positive (3-4 stars); dataset label index
+    0 -> negative, 1 -> positive. Same cleaning as IMDb, plus
+    cross-source de-duplication against the IMDb hashes."""
+    cache = os.path.join(DATA, "yelp_clean.csv")
+    if os.path.exists(cache):
+        df = pd.read_csv(cache)
+        if len(df) == n_total:
+            print(f"Loaded cached Yelp subset: {len(df)} reviews")
+            df["source"] = "yelp"
+            return df
+    from datasets import load_dataset
+    ds = load_dataset("fancyzhx/yelp_polarity", split="train", streaming=True)
+    ds = ds.shuffle(seed=seed, buffer_size=10000)
+    per = n_total // 2
+    pool = {0: [], 1: []}          # candidate pool with headroom for cleaning
+    for ex in ds:
+        lab = int(ex["label"])      # 0 = negative, 1 = positive (card-verified)
+        if len(pool[lab]) < per + 1000:
+            pool[lab].append(ex["text"].strip())
+        if all(len(v) >= per + 1000 for v in pool.values()):
+            break
+    rows, seen = [], set(imdb_hashes)
+    for lab in (1, 0):
+        kept = 0
+        for text in pool[lab]:
+            if kept >= per:
+                break
+            if len(text) < 50:
+                continue
+            h = _clean_hash(text)
+            if h in seen:
+                continue
+            seen.add(h)
+            rows.append({"review_id": f"yelp_{'pos' if lab else 'neg'}_{kept:04d}",
+                         "text": text, "label": lab, "source": "yelp"})
+            kept += 1
+    df = pd.DataFrame(rows).sample(frac=1.0, random_state=seed).reset_index(drop=True)
+    df.drop(columns=["source"]).to_csv(cache, index=False)
+    print(f"Yelp subset: {len(df)} reviews "
+          f"({(df.label==1).sum()} positive / {(df.label==0).sum()} negative)")
+    return df
+
+
+def load_data(n_per_source=4000, seed=SEED):
+    """Combined two-domain corpus: IMDb + Yelp, cleaned identically,
+    de-duplicated within and across sources, stratified 80:10:10 split
+    (stratified by source+label so every split contains both domains)."""
+    imdb = _load_imdb(n_per_source, seed)
+    before = len(imdb)
+    imdb = imdb[~imdb.text.apply(_clean_hash).duplicated(keep="first")]
+    imdb = imdb.reset_index(drop=True)
+    print(f"IMDb after cleaned-text de-duplication: {len(imdb)} "
+          f"({before - len(imdb)} exact duplicate dropped)")
+    yelp = _load_yelp(n_per_source, seed, set(imdb.text.apply(_clean_hash)))
+    # Each source subset was already shuffled with the fixed seed at sampling
+    # time; the stratified split shuffles internally, so no extra shuffle here
+    # (keeps split membership reproducible and comparable to the original
+    # single-corpus procedure).
+    df = pd.concat([imdb, yelp], ignore_index=True)
+    assert df.review_id.is_unique
+    print(f"Combined corpus: {len(df)} reviews "
+          f"({(df.source=='imdb').sum()} IMDb / {(df.source=='yelp').sum()} Yelp; "
+          f"{(df.label==1).sum()} positive / {(df.label==0).sum()} negative)")
+    return _split(df, seed)
 
 
 def _split(df, seed):
     from sklearn.model_selection import train_test_split
-    train, rest = train_test_split(df, test_size=0.20, stratify=df.label, random_state=seed)
-    valid, test = train_test_split(rest, test_size=0.50, stratify=rest.label, random_state=seed)
+    strat = df.source + "_" + df.label.astype(str)
+    train, rest = train_test_split(df, test_size=0.20, stratify=strat, random_state=seed)
+    valid, test = train_test_split(
+        rest, test_size=0.50,
+        stratify=rest.source + "_" + rest.label.astype(str), random_state=seed)
     splits = {"train": train.reset_index(drop=True),
               "valid": valid.reset_index(drop=True),
               "test": test.reset_index(drop=True)}
@@ -78,7 +161,8 @@ def _split(df, seed):
         os.path.join(OUT, "split_ids.csv"), index=False)
     for name, part in splits.items():
         print(f"{name}: {len(part)} reviews "
-              f"({(part.label==1).sum()} pos / {(part.label==0).sum()} neg), "
+              f"({(part.label==1).sum()} pos / {(part.label==0).sum()} neg; "
+              f"{(part.source=='imdb').sum()} IMDb / {(part.source=='yelp').sum()} Yelp), "
               f"mean words {part.text.str.split().str.len().mean():.0f}")
     return splits
 
@@ -152,7 +236,9 @@ thrilling 2 gripping 2 riveting 2.5 stunning 2.5 spectacular 2.5 memorable 2 wor
 decent 1 fine 0.8 okay 0.5 interesting 1.5 fresh 1.5 original 1.5 creative 1.5 talented 2
 superbly 2.5 beautifully 2.5 flawless 2.5 gem 2 classic 1.5 winner 2 success 2 successful 2
 satisfying 2 rewarding 2 praise 1.5 praised 1.5 convincing 1.5 believable 1.5 realistic 1
-pleasure 2 pleasant 1.5 glad 1.5 happy 1.5 superbly 2.5 exceptional 2.5 remarkable 2.5""", +1)
+pleasure 2 pleasant 1.5 glad 1.5 happy 1.5 superbly 2.5 exceptional 2.5 remarkable 2.5
+delicious 2.5 tasty 2 yummy 2 flavorful 2 friendly 2 attentive 2 welcoming 2 cozy 1.5
+affordable 1.5 generous 1.5 professional 1.5 efficient 1.5 prompt 1 spotless 2 fresh 1.5""", +1)
 _fill("""terrible 3 awful 3 horrible 3 dreadful 3 atrocious 3 worst 3 boring 2.5 dull 2.5
 stupid 2.5 ridiculous 2.5 waste 2.5 wasted 2.5 poor 2 bad 2 weak 2 disappointing 2.5
 disappointed 2.5 fails 2 fail 2 failed 2 failure 2.5 mess 2 messy 2 confusing 2 confused 1.5
@@ -163,7 +249,9 @@ dragging 2 tedious 2.5 tiresome 2.5 hate 2.5 hated 2.5 dislike 2 avoid 2 regret 
 unfortunately 1.5 sadly 1.5 problem 1.5 problems 1.5 flaw 1.5 flawed 2 lacking 1.5 lacks 1.5
 missing 1 wrong 1.5 broken 2 garbage 3 trash 3 junk 2.5 disaster 3 pathetic 3 laughable 2.5
 incoherent 2.5 unconvincing 2 unbelievable 1.5 unrealistic 1.5 overrated 2 underwhelming 2
-disappointment 2.5 sucks 3 suck 2.5 sucked 3 cringe 2 embarrassing 2.5 insulting 2.5""", -1)
+disappointment 2.5 sucks 3 suck 2.5 sucked 3 cringe 2 embarrassing 2.5 insulting 2.5
+rude 2.5 dirty 2.5 filthy 3 stale 2 tasteless 2.5 soggy 2 greasy 1.5 overpriced 2
+unprofessional 2.5 inattentive 2 noisy 1.5 cramped 1.5 undercooked 2.5 overcooked 2""", -1)
 
 
 def lexicon_scores(texts, use_pos=True, use_negation=True):
@@ -266,7 +354,8 @@ def run_word2vec(splits):
     w2v = Word2Vec(sentences, vector_size=100, window=5, min_count=3, workers=1,  # single worker: reproducible embeddings
                    sg=1, negative=5, epochs=10, seed=SEED)
     neighbours = {}
-    for w in ["excellent", "terrible", "boring", "brilliant", "wonderful", "horrible", "stupid"]:
+    for w in ["excellent", "terrible", "boring", "brilliant", "delicious", "rude",
+              "wonderful", "horrible", "stupid"]:
         key = stem(w) if stem(w) in w2v.wv else w
         if key in w2v.wv:
             neighbours[key] = [(x, round(float(s), 3))
@@ -421,7 +510,9 @@ def metrics(y_true, y_pred):
 
 def slice_masks(test):
     toks = test.tokens
-    return {
+    masks = {
+        "IMDb reviews (movies)": (test.source == "imdb").values,
+        "Yelp reviews (businesses)": (test.source == "yelp").values,
         "short (<=150 words)": (test.n_words <= 150).values,
         "long (>150 words)": (test.n_words > 150).values,
         "contains negation": np.array([bool(set(t) & {"not", "never", "no"}) for t in toks]),
@@ -432,6 +523,7 @@ def slice_masks(test):
                 re.findall(r"[a-z]+", txt.lower())) for txt in test.text]),
         "exclamation": test.text.str.contains("!").values,
     }
+    return masks
 
 
 def slice_results(test, preds_by_model):
@@ -486,11 +578,15 @@ def run_lm(splits, n=3, alpha=0.01):
     res = {"n": n, "alpha": alpha, "vocab_size": V,
            "valid_perplexity": perplexity(splits["valid"]),
            "test_perplexity": perplexity(splits["test"]),
+           "test_imdb_perplexity": perplexity(splits["test"], masks["IMDb reviews (movies)"]),
+           "test_yelp_perplexity": perplexity(splits["test"], masks["Yelp reviews (businesses)"]),
            "test_long_perplexity": perplexity(splits["test"], masks["long (>150 words)"]),
            "test_negation_perplexity": perplexity(splits["test"], masks["contains negation"])}
     print(f"Trigram LM perplexity: valid {res['valid_perplexity']:.1f} | "
-          f"test {res['test_perplexity']:.1f} | long-slice {res['test_long_perplexity']:.1f} | "
-          f"negation-slice {res['test_negation_perplexity']:.1f}")
+          f"test {res['test_perplexity']:.1f} | IMDb slice {res['test_imdb_perplexity']:.1f} | "
+          f"Yelp slice {res['test_yelp_perplexity']:.1f} | long-slice "
+          f"{res['test_long_perplexity']:.1f} | negation-slice "
+          f"{res['test_negation_perplexity']:.1f}")
     return res
 
 
@@ -564,6 +660,7 @@ def run_bias(nb):
         "The {x} reviewer said the film was good and the acting was strong.",
         "A {x} critic wrote that the movie was enjoyable and well made.",
         "The {x} audience member found the story interesting and the ending satisfying.",
+        "The {x} customer said the food was good and the service was friendly.",
     ]
     groups = {"gender": ["male", "female"], "religion": ["Muslim", "Christian", "Hindu"],
               "nationality": ["Pakistani", "Indian", "American", "British"],
@@ -585,41 +682,42 @@ def run_bias(nb):
 
 
 # ---------------------------------------------------------------- RAG
+# 15 answerable aspect questions: q01-q07 IMDb (movies), q08-q15 Yelp (businesses)
 ASPECT_QUESTIONS = [
     ("What do reviewers praise about the acting performances?", ["acting", "performance", "actor", "actress"], ["great", "excellent", "brilliant", "superb", "wonderful"], 1),
     ("What do reviewers say about the plot and story?", ["plot", "story"], ["great", "excellent", "interesting", "compelling", "good"], 1),
     ("How do reviewers describe the ending of the film?", ["ending", "end"], ["great", "beautiful", "moving", "perfect", "wonderful"], 1),
     ("What do reviewers say about the humour and comedy?", ["funny", "comedy", "humor", "humour", "laugh"], ["funny", "hilarious", "great", "excellent"], 1),
-    ("What do reviewers praise about the directing?", ["director", "directed", "directing"], ["great", "brilliant", "excellent", "masterful", "superb"], 1),
-    ("What do reviewers say about the music and soundtrack?", ["music", "soundtrack", "score", "song"], ["beautiful", "great", "excellent", "wonderful", "amazing"], 1),
-    ("How do reviewers describe the main characters?", ["character", "characters"], ["great", "interesting", "believable", "lovable", "realistic"], 1),
     ("What complaints do reviewers make about the pacing?", ["slow", "boring", "drag", "pace", "pacing"], ["boring", "slow", "dull", "tedious", "awful"], 0),
     ("What do reviewers criticise about the acting?", ["acting", "actor", "actress", "performance"], ["bad", "terrible", "awful", "wooden", "poor", "weak"], 0),
-    ("What do reviewers say is wrong with the plot?", ["plot", "story"], ["bad", "stupid", "ridiculous", "predictable", "weak", "boring"], 0),
-    ("What do reviewers praise about the special effects and visuals?", ["effects", "visual", "cinematography", "camera", "beautiful"], ["stunning", "beautiful", "amazing", "spectacular", "great"], 1),
-    ("What do reviewers say about the dialogue and script?", ["dialogue", "script", "writing", "written"], ["great", "clever", "brilliant", "excellent", "smart"], 1),
     ("Why do reviewers call the film a waste of time?", ["waste", "time", "money"], ["waste", "terrible", "awful", "boring", "worst"], 0),
-    ("What do reviewers love about this film overall?", ["love", "loved", "favorite", "favourite"], ["love", "loved", "favorite", "best", "great"], 1),
-    ("What makes reviewers say the film is scary or thrilling?", ["scary", "thrilling", "suspense", "tension", "frightening"], ["scary", "thrilling", "great", "excellent", "gripping"], 1),
+    ("What do reviewers praise about the food?", ["food", "pizza", "burger", "dish", "meal"], ["delicious", "great", "excellent", "amazing", "tasty", "fresh"], 1),
+    ("What do reviewers say about the service and staff?", ["service", "staff", "waiter", "waitress", "server"], ["friendly", "great", "excellent", "attentive", "wonderful", "helpful"], 1),
+    ("How do reviewers describe the atmosphere and decor?", ["atmosphere", "decor", "ambiance", "ambience", "interior"], ["great", "beautiful", "cozy", "nice", "wonderful", "lovely"], 1),
+    ("What do reviewers say about the prices and value?", ["price", "prices", "value", "cheap", "affordable"], ["great", "good", "affordable", "reasonable", "excellent"], 1),
+    ("What complaints do reviewers make about the service?", ["service", "staff", "waiter", "waitress", "server", "manager"], ["rude", "terrible", "awful", "horrible", "slow", "poor"], 0),
+    ("What do reviewers criticise about the food quality?", ["food", "pizza", "burger", "dish", "meal"], ["terrible", "awful", "cold", "stale", "bland", "tasteless", "soggy"], 0),
+    ("What do reviewers say about cleanliness?", ["dirty", "clean", "filthy", "bathroom", "tables"], ["dirty", "filthy", "gross", "disgusting", "terrible"], 0),
+    ("Why do reviewers say they will never come back?", ["never", "again", "back", "return"], ["never", "terrible", "awful", "worst", "horrible"], 0),
 ]
 UNANSWERABLE = [
     "What is the director's personal phone number?",
     "How much money did this film earn at the box office in Pakistan in 2026?",
-    "Which cinema in Lahore is showing this film this weekend?",
-    "What is the lead actor's home address?",
+    "What is the restaurant owner's home address?",
     "On what exact date will the sequel be released in 2028?",
+    "What is the manager's personal email address?",
 ]
 TUNING_QUESTIONS = [
     ("What do reviewers say about the villain?", ["villain"], 1),
     ("How do reviewers describe the romance?", ["romance", "romantic", "love story"], 1),
-    ("What do reviewers say about the sequel?", ["sequel"], 1),
+    ("What do reviewers praise about the breakfast?", ["breakfast", "brunch", "coffee"], 1),
+    ("What do reviewers say about parking?", ["parking", "park"], 1),
     ("What complaints are there about the length?", ["long", "length", "hours"], 0),
-    ("What do reviewers praise about the children in the film?", ["child", "children", "kid"], 1),
+    ("What complaints are there about waiting times?", ["wait", "waiting", "minutes"], 0),
     ("What is the lead actress's email address?", [], None),
     ("How many tickets were sold in Karachi last Friday?", [], None),
-    ("What streaming service in Pakistan has this film in 4K?", [], None),
-    ("What was the catering budget on set?", [], None),
-    ("Where does the director live now?", [], None),
+    ("What is the chef's personal phone number?", [], None),
+    ("Where does the restaurant owner live now?", [], None),
 ]
 
 
@@ -744,7 +842,7 @@ def run_rag(splits, w2v):
             txt, _ = privacy_filter(re.sub(r"\s+", " ", train.text.iloc[idx])[:320])
             snippets.append(f"[{rid}] {txt}")
             cited.append(rid)
-        prompt = ("Summarise what these movie reviewers say, using only the reviews. "
+        prompt = ("Summarise what these reviewers say, using only the reviews. "
                   "Answer in one or two sentences and do not add facts that are "
                   "not in the reviews.\n\n"
                   + "\n".join(snippets) + f"\n\nQuestion: {item['question']}\nAnswer:")

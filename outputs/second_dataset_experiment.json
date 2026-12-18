@@ -1,0 +1,461 @@
+{
+  "experiment": "second_dataset_yelp_polarity",
+  "date": "2026-12-18",
+  "seed": 42,
+  "note": "Experiment only. No report/slides/frontend/ZIP/results.json modified. BERT-mini skipped. LSTM combined only, 1 seed (42); original IMDb LSTM/BERT numbers are 3-seed/2-epoch report values. IMDb cleaned to 3,999 (one exact duplicate pair imdb_08485/imdb_08486, both negative, identical after HTML stripping \u2014 tri.py's raw-text dedup at sampling time missed it), so combined is 7,999, not 8,000; IMDb-only sanity split therefore differs from the submitted project's by that one removed review.",
+  "datasets": {
+    "imdb": {
+      "provenance": "IMDb movie reviews (Maas et al. 2011) via Hugging Face stanfordnlp/imdb, official train split; existing project cache data/reviews_cache.csv, 4,000 balanced subset",
+      "cleaning_counts": {
+        "before": 4000,
+        "dropped_empty": 0,
+        "dropped_too_short_lt50chars": 0,
+        "dropped_exact_duplicate_within": 1,
+        "after": 3999,
+        "after_positive": 2000,
+        "after_negative": 1999
+      }
+    },
+    "yelp": {
+      "provenance": {
+        "dataset_id": "fancyzhx/yelp_polarity",
+        "split": "train",
+        "licence_card": null,
+        "label_names": [
+          "1",
+          "2"
+        ],
+        "label_semantics_source": "dataset card README: 'Negative polarity is class 1, and positive class 2'; label values `1` (0), `2` (1); stars 1-2 negative, 3-4 positive (Zhang et al. 2015)",
+        "id_note": "Yelp/yelp_polarity returned 401/not-found and bare 'yelp_polarity' is rejected by datasets 5.2.0 (namespace/name required); fancyzhx/yelp_polarity is the canonical mirror of the same dataset",
+        "label_mapping_dataset_to_project": {
+          "0": 0,
+          "1": 1
+        },
+        "sampling": "streaming load, datasets shuffle(seed=42, buffer_size=10000), first 3000 per class in shuffled stream order as candidate pool (scanned 6197 streamed rows); final cleaned set = first 2000/class passing cleaning + cross-dedup",
+        "pool_counts": {
+          "positive": 3000,
+          "negative": 3000
+        }
+      },
+      "cleaning_counts": {
+        "candidate_pool": 6000,
+        "pool_positive": 3000,
+        "pool_negative": 3000,
+        "dropped_empty": 0,
+        "dropped_too_short_lt50chars": 106,
+        "dropped_exact_duplicate_within_yelp": 0,
+        "dropped_exact_duplicate_vs_imdb": 0,
+        "passed_but_unused_quota_full": 1894,
+        "after": 4000,
+        "after_positive": 2000,
+        "after_negative": 2000
+      },
+      "saved_to": "data/yelp_clean.csv (review_id,text,label; label 1=positive, 0=negative; shuffled seed 42)"
+    },
+    "combined": {
+      "n": 7999,
+      "imdb": 3999,
+      "yelp": 4000
+    }
+  },
+  "cleaning_pipeline": "Same for both: html.unescape -> tri.clean_text (strip HTML tags, URLs->URL, expand n't/'re/'ve, collapse repeated !?) -> whitespace normalize -> drop empty -> drop <50 chars (tri.py threshold) -> exact-duplicate removal by md5 of lowercased cleaned text, within each dataset and across both (cross-dupes dropped from Yelp so the IMDb set stays intact for the sanity check). Yelp final set = first 2,000/class from the shuffled candidate pool passing all filters (top-up from pool). Model preprocessing unchanged: tri.tokenize (lowercase, stopword drop keeping negators, Porter stemming).",
+  "splits": {
+    "imdb_only": {
+      "train": {
+        "n": 3199,
+        "positive": 1600,
+        "negative": 1599,
+        "by_source": {
+          "imdb": 3199
+        }
+      },
+      "valid": {
+        "n": 400,
+        "positive": 200,
+        "negative": 200,
+        "by_source": {
+          "imdb": 400
+        }
+      },
+      "test": {
+        "n": 400,
+        "positive": 200,
+        "negative": 200,
+        "by_source": {
+          "imdb": 400
+        }
+      }
+    },
+    "yelp_only": {
+      "train": {
+        "n": 3200,
+        "positive": 1600,
+        "negative": 1600,
+        "by_source": {
+          "yelp": 3200
+        }
+      },
+      "valid": {
+        "n": 400,
+        "positive": 200,
+        "negative": 200,
+        "by_source": {
+          "yelp": 400
+        }
+      },
+      "test": {
+        "n": 400,
+        "positive": 200,
+        "negative": 200,
+        "by_source": {
+          "yelp": 400
+        }
+      }
+    },
+    "combined": {
+      "train": {
+        "n": 6399,
+        "positive": 3200,
+        "negative": 3199,
+        "by_source": {
+          "yelp": 3200,
+          "imdb": 3199
+        }
+      },
+      "valid": {
+        "n": 800,
+        "positive": 400,
+        "negative": 400,
+        "by_source": {
+          "yelp": 400,
+          "imdb": 400
+        }
+      },
+      "test": {
+        "n": 800,
+        "positive": 400,
+        "negative": 400,
+        "by_source": {
+          "imdb": 400,
+          "yelp": 400
+        }
+      }
+    }
+  },
+  "split_method": "Stratified 80:10:10, seed 42, same two-step train_test_split as tri._split. Combined stratified by source+label so test holds 400 IMDb + 400 Yelp, balanced.",
+  "reference_existing_imdb_test": {
+    "lexicon": {
+      "accuracy": 0.7225,
+      "macro_f1": 0.7144896502498215
+    },
+    "tfidf_nb": {
+      "accuracy": 0.8525,
+      "macro_f1": 0.8524917026582746
+    },
+    "lstm": {
+      "accuracy": 0.835,
+      "macro_f1": 0.8348968105065666
+    },
+    "transformer": {
+      "accuracy": 0.7525,
+      "macro_f1": 0.7523746396613286
+    }
+  },
+  "results": {
+    "imdb_only": {
+      "lexicon": {
+        "accuracy": 0.73,
+        "macro_f1": 0.7229064039408868,
+        "per_class": {
+          "negative": {
+            "precision": 0.8382352941176471,
+            "recall": 0.57,
+            "f1": 0.6785714285714286
+          },
+          "positive": {
+            "precision": 0.6742424242424242,
+            "recall": 0.89,
+            "f1": 0.7672413793103449
+          }
+        },
+        "confusion_matrix": [
+          [
+            114,
+            86
+          ],
+          [
+            22,
+            178
+          ]
+        ],
+        "threshold": 0.0,
+        "valid_macro_f1": 0.7214395696369131,
+        "test_neutral_band_rate": 0.02
+      },
+      "tfidf_nb": {
+        "accuracy": 0.8675,
+        "macro_f1": 0.8674991718698242,
+        "per_class": {
+          "negative": {
+            "precision": 0.8656716417910447,
+            "recall": 0.87,
+            "f1": 0.8678304239401496
+          },
+          "positive": {
+            "precision": 0.8693467336683417,
+            "recall": 0.865,
+            "f1": 0.8671679197994987
+          }
+        },
+        "confusion_matrix": [
+          [
+            174,
+            26
+          ],
+          [
+            27,
+            173
+          ]
+        ],
+        "ngram": "(1, 2)",
+        "alpha": 0.3,
+        "min_df": 2,
+        "sublinear_tf": true,
+        "max_features": 30000,
+        "vocab_size": 30000,
+        "valid_macro_f1": 0.8374176927069329
+      },
+      "seconds": 35.7
+    },
+    "yelp_only": {
+      "lexicon": {
+        "accuracy": 0.755,
+        "macro_f1": 0.7485632183908046,
+        "per_class": {
+          "negative": {
+            "precision": 0.875,
+            "recall": 0.595,
+            "f1": 0.7083333333333334
+          },
+          "positive": {
+            "precision": 0.6931818181818182,
+            "recall": 0.915,
+            "f1": 0.7887931034482759
+          }
+        },
+        "confusion_matrix": [
+          [
+            119,
+            81
+          ],
+          [
+            17,
+            183
+          ]
+        ],
+        "threshold": 0.0,
+        "valid_macro_f1": 0.7237851662404092,
+        "test_neutral_band_rate": 0.065
+      },
+      "tfidf_nb": {
+        "accuracy": 0.9125,
+        "macro_f1": 0.9124337780446463,
+        "per_class": {
+          "negative": {
+            "precision": 0.9365079365079365,
+            "recall": 0.885,
+            "f1": 0.910025706940874
+          },
+          "positive": {
+            "precision": 0.8909952606635071,
+            "recall": 0.94,
+            "f1": 0.9148418491484185
+          }
+        },
+        "confusion_matrix": [
+          [
+            177,
+            23
+          ],
+          [
+            12,
+            188
+          ]
+        ],
+        "ngram": "(1, 2)",
+        "alpha": 0.3,
+        "min_df": 2,
+        "sublinear_tf": true,
+        "max_features": 30000,
+        "vocab_size": 30000,
+        "valid_macro_f1": 0.8749499799919969
+      },
+      "seconds": 17.3
+    },
+    "combined": {
+      "lexicon": {
+        "accuracy": 0.74,
+        "macro_f1": 0.7331691297208538,
+        "per_class": {
+          "negative": {
+            "precision": 0.8529411764705882,
+            "recall": 0.58,
+            "f1": 0.6904761904761905
+          },
+          "positive": {
+            "precision": 0.6818181818181818,
+            "recall": 0.9,
+            "f1": 0.7758620689655172
+          }
+        },
+        "confusion_matrix": [
+          [
+            232,
+            168
+          ],
+          [
+            40,
+            360
+          ]
+        ],
+        "threshold": 0.0,
+        "valid_macro_f1": 0.7347747747747748,
+        "test_neutral_band_rate": 0.055
+      },
+      "tfidf_nb": {
+        "accuracy": 0.8725,
+        "macro_f1": 0.8724609411632313,
+        "per_class": {
+          "negative": {
+            "precision": 0.8599033816425121,
+            "recall": 0.89,
+            "f1": 0.8746928746928747
+          },
+          "positive": {
+            "precision": 0.8860103626943006,
+            "recall": 0.855,
+            "f1": 0.8702290076335878
+          }
+        },
+        "confusion_matrix": [
+          [
+            356,
+            44
+          ],
+          [
+            58,
+            342
+          ]
+        ],
+        "ngram": "(1, 2)",
+        "alpha": 0.3,
+        "min_df": 2,
+        "sublinear_tf": true,
+        "max_features": 30000,
+        "vocab_size": 30000,
+        "valid_macro_f1": 0.8749968749218731
+      },
+      "seconds": 50.7,
+      "lstm_word2vec": {
+        "accuracy": 0.8125,
+        "macro_f1": 0.8109688476660953,
+        "per_class": {
+          "negative": {
+            "precision": 0.7648305084745762,
+            "recall": 0.9025,
+            "f1": 0.8279816513761468
+          },
+          "positive": {
+            "precision": 0.8810975609756098,
+            "recall": 0.7225,
+            "f1": 0.7939560439560439
+          }
+        },
+        "confusion_matrix": [
+          [
+            361,
+            39
+          ],
+          [
+            111,
+            289
+          ]
+        ],
+        "seed": 42,
+        "seeds_run": 1,
+        "max_len": 128,
+        "epochs_max": 6,
+        "valid_macro_f1": 0.8290383406662476,
+        "word2vec_vocab": 12234,
+        "config": "tri.run_word2vec + tri.run_lstm unchanged (BiLSTM 64, dropout 0.4, Adam lr 3e-3, early stop patience 2 on valid)"
+      },
+      "lstm_seconds": 301.7
+    }
+  },
+  "sanity_original_imdb4000_split": {
+    "note": "Same model code on untouched 4,000-review cache, original seed-42 split. Reference (submitted project): lexicon acc 0.7225 F1 0.7145, NB acc 0.8525 F1 0.8525. 'results.imdb_only' uses cleaned 3,999 set; removing 1 duplicate reshuffles split membership, hence deviation.",
+    "lexicon": {
+      "accuracy": 0.725,
+      "macro_f1": 0.7173035902444038,
+      "per_class": {
+        "negative": {
+          "precision": 0.835820895522388,
+          "recall": 0.56,
+          "f1": 0.6706586826347305
+        },
+        "positive": {
+          "precision": 0.6691729323308271,
+          "recall": 0.89,
+          "f1": 0.7639484978540773
+        }
+      },
+      "confusion_matrix": [
+        [
+          112,
+          88
+        ],
+        [
+          22,
+          178
+        ]
+      ],
+      "threshold": 0.0,
+      "valid_macro_f1": 0.7378984801928863,
+      "test_neutral_band_rate": 0.0225
+    },
+    "tfidf_nb": {
+      "accuracy": 0.8525,
+      "macro_f1": 0.8524917026582746,
+      "per_class": {
+        "negative": {
+          "precision": 0.8578680203045685,
+          "recall": 0.845,
+          "f1": 0.8513853904282116
+        },
+        "positive": {
+          "precision": 0.8472906403940886,
+          "recall": 0.86,
+          "f1": 0.8535980148883374
+        }
+      },
+      "confusion_matrix": [
+        [
+          169,
+          31
+        ],
+        [
+          28,
+          172
+        ]
+      ],
+      "ngram": "(1, 2)",
+      "alpha": 0.3,
+      "min_df": 2,
+      "sublinear_tf": true,
+      "max_features": 30000,
+      "vocab_size": 30000,
+      "valid_macro_f1": 0.8522922860272257
+    }
+  },
+  "completion_note": "First run interrupted by runtime restart during LSTM stage (/tmp wiped); lexicon/NB results kept, LSTM re-run on combined splits rebuilt from saved yelp_clean.csv + cleaned IMDb cache, split summary asserted identical to first run, then merged."
+}

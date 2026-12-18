@@ -1,6 +1,7 @@
 """Generate report/report.pdf (10-15 pages) from outputs/results.json.
 Every number is read from results.json — nothing is hand-typed."""
 import json, os
+from xml.sax.saxutils import escape as _esc
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_CENTER, TA_JUSTIFY
 from reportlab.lib.pagesizes import A4
@@ -73,7 +74,8 @@ story.append(table([["Group member", "Student ID", "Class"],
 story += [Spacer(1, 1 * cm),
           P(f"Headline result: {NAMES[best]} reaches macro-F1 "
             f"{M[best]['test']['macro_f1']:.3f} on the held-out test set; the RAG system "
-            f"achieves hit-rate@5 {RAG['tfidf_hit_at_5']:.2f} (TF-IDF) with "
+            f"achieves hit-rate@5 {RAG['embedding_hit_at_5']:.2f} (embedding retriever; "
+            f"TF-IDF {RAG['tfidf_hit_at_5']:.2f}) with "
             f"{RAG['abstention_on_unanswerable']:.0%} abstention on unanswerable questions. "
             f"Every number in this report is recomputed from the submitted output files by "
             f"<i>src/evaluate.py</i>.", "body"),
@@ -87,9 +89,11 @@ story.append(P(
     "of techniques, (b) answers natural-language questions about the reviews through a "
     "retrieval-augmented generation (RAG) pipeline that cites its evidence and abstains when "
     "evidence is missing, and (c) is audited for accuracy, usability, bias, privacy and "
-    "ethical risk. The chosen corpus is movie reviews, so the stakeholders are: a <b>streaming "
-    "platform / studio analyst</b> who needs aggregate sentiment and aspect-level answers "
-    "(acting, plot, pacing) to decide what audiences value; a <b>moderator / trust-and-safety "
+    "ethical risk. The corpus deliberately spans <b>two review domains</b> — IMDb movie reviews "
+    "and Yelp business reviews — so that cross-domain generalisation is measured rather than "
+    "assumed. The stakeholders are: a <b>platform analyst</b> (streaming service or local-business "
+    "marketplace) who needs aggregate sentiment and aspect-level answers (acting and plot; food, "
+    "service and cleanliness) to decide what customers value; a <b>moderator / trust-and-safety "
     "reviewer</b> who needs personal data removed and unsupported claims prevented; and the "
     "<b>reviewers themselves</b>, whose text must not leak personal details or be misrepresented "
     "by a hallucinated summary. These stakeholders conflict: the analyst wants maximum "
@@ -97,8 +101,9 @@ story.append(P(
     "coverage, and both are constrained by a fixed compute budget (single lab/free-tier "
     "machine, full notebook run under 60 minutes)."))
 story.append(P("<b>Assumptions and success criteria.</b> (i) Labels are binary as supplied by the "
-    "corpus (rating &ge;7 positive, &le;4 negative); neutral 5–6 star reviews are excluded by "
-    "the corpus itself, so 'neutral handling' applies to the lexicon model, whose scores inside "
+    "corpora (IMDb rating &ge;7 positive, &le;4 negative; Yelp 3–4 stars positive, 1–2 stars "
+    "negative); neutral middle-rating reviews are excluded by the corpora themselves, so "
+    "'neutral handling' applies to the lexicon model, whose scores inside "
     "a validation-tuned neutral band are reported as mixed/neutral but forced to a binary label "
     "for scoring. (ii) Acceptable latency is interactive for a single review (classical models: "
     "milliseconds; transformer: under a second on CPU) and a few seconds for a RAG answer. "
@@ -119,29 +124,44 @@ story.append(P("The main technical challenges are noisy informal text, negation 
 story.append(P("2. Data and provenance", "h1"))
 sp = R["dataset"]["splits"]
 story.append(P(
-    "The corpus is the <b>IMDb movie review dataset</b> (Maas et al., 2011, <i>Learning Word "
-    "Vectors for Sentiment Analysis</i>, ACL), accessed through the Hugging Face mirror "
-    "<i>stanfordnlp/imdb</i>, official train split (25,000 labelled reviews). The dataset was "
-    "collected from IMDb for sentiment-analysis research; reviews are user-written text, so "
-    "this submission does <b>not</b> redistribute raw review text — the notebook downloads it "
-    "and the ZIP contains only review IDs, split membership and sampling code, as the CCP "
-    "allows. No private or login-protected site was scraped. Collection period and per-review "
-    "dates are not provided by the mirror, which limits temporal-shift analysis (Section 8)."))
+    "The corpus combines two public English review datasets. <b>IMDb movie reviews</b> "
+    "(Maas et al., 2011, <i>Learning Word Vectors for Sentiment Analysis</i>, ACL), accessed "
+    "through the Hugging Face mirror <i>stanfordnlp/imdb</i>, official train split (25,000 "
+    "labelled reviews). <b>Yelp business reviews</b> (Zhang et al., 2015, <i>Character-level "
+    "Convolutional Networks for Text Classification</i>, NeurIPS), accessed through the Hugging "
+    "Face mirror <i>fancyzhx/yelp_polarity</i>, train split (560,000 labelled reviews; label "
+    "semantics verified from the dataset card: 1–2 stars = negative, 3–4 stars = positive). "
+    "The CCP recommends one corpus of 2,000–5,000 reviews; this project deliberately extends "
+    "that to two corpora of about 4,000 reviews each so that performance can be reported "
+    "per domain (Section 6) and a model that only works on one kind of review cannot hide "
+    "behind a single headline number. Both datasets were collected for sentiment-analysis "
+    "research from user-written text, so this submission does <b>not</b> redistribute raw "
+    "review text — the notebook downloads it and the ZIP contains only review IDs, split "
+    "membership and sampling code, as the CCP allows. No private or login-protected site was "
+    "scraped. Collection dates are not provided by the mirrors, which limits temporal-shift "
+    "analysis (Section 8)."))
 story.append(P(
-    f"De-duplication by normalised-text hash and a minimum-length filter were applied before "
-    f"sampling. A balanced subset of <b>{R['dataset']['subset']:,}</b> reviews "
-    f"(2,000 positive / 2,000 negative, seed 42) was drawn and split stratified 80:10:10. "
-    f"Learned preprocessing and models are fitted on training data only; thresholds and "
-    f"hyper-parameters are tuned on validation only; the test set is used once, for final "
-    f"evaluation."))
-story.append(table([["Split", "Reviews", "Positive", "Negative", "Mean words"]] +
-                   [[k.capitalize(), v["n"], v["positive"], v["negative"],
-                     f"{v['mean_words']:.0f}"] for k, v in sp.items()],
-                   widths=[3.5 * cm, 3 * cm, 3 * cm, 3 * cm, 3.5 * cm]))
-story.append(P("Table 1: Split sizes and class balance. Classes are balanced by construction, "
-               "so accuracy and macro-F1 are directly comparable and no class-weighting was "
-               "needed; the imbalance challenge is instead studied through per-class recall "
-               "and slice analysis.", "cap"))
+    f"Both sources went through the <b>same cleaning pipeline</b>: HTML entity unescaping, "
+    f"HTML/URL stripping, whitespace normalisation, a minimum-length filter, and exact-"
+    f"duplicate removal by cleaned-text hash, within each source and across both. That "
+    f"removed one exact duplicate pair from the IMDb subset, giving <b>"
+    f"{R['dataset']['sources']['imdb']:,}</b> IMDb reviews; the Yelp subset is exactly "
+    f"<b>{R['dataset']['sources']['yelp']:,}</b> balanced reviews drawn by seeded streaming "
+    f"shuffle (seed 42) with top-up after cleaning. The combined corpus is "
+    f"<b>{R['dataset']['subset']:,}</b> reviews, split stratified 80:10:10 by source and "
+    f"label so every split contains both domains in proportion. Learned preprocessing and "
+    f"models are fitted on training data only; thresholds and hyper-parameters are tuned on "
+    f"validation only; the test set is used once, for final evaluation."))
+story.append(table([["Split", "Reviews", "Positive", "Negative", "IMDb", "Yelp",
+                     "Mean words"]] +
+                   [[k.capitalize(), v["n"], v["positive"], v["negative"], v["imdb"],
+                     v["yelp"], f"{v['mean_words']:.0f}"] for k, v in sp.items()],
+                   widths=[2.6 * cm, 2.4 * cm, 2.4 * cm, 2.4 * cm, 2.2 * cm, 2.2 * cm,
+                           2.4 * cm]))
+story.append(P("Table 1: Split sizes, class balance and per-source composition. Classes are "
+               "balanced by construction, so accuracy and macro-F1 are directly comparable "
+               "and no class-weighting was needed; the imbalance challenge is instead "
+               "studied through per-class recall and slice analysis.", "cap"))
 
 # ---------------------------------------------------------- 3 methods
 story.append(P("3. Methods", "h1"))
@@ -159,7 +179,7 @@ story.append(P(
     "dimensions, window 5, trained on the training split only). Nearest neighbours for "
     "sentiment-bearing words:"))
 nb_rows = [["Word", "Nearest neighbours (cosine)"]]
-for w, neigh in list(R["word2vec_neighbours"].items())[:6]:
+for w, neigh in list(R["word2vec_neighbours"].items())[:8]:
     nb_rows.append([w, ", ".join(f"{x} ({s})" for x, s in neigh)])
 story.append(table(nb_rows, widths=[3.5 * cm, 12.5 * cm]))
 story.append(P("Table 2: Word2Vec nearest neighbours (stemmed forms). Polarity-bearing words "
@@ -167,7 +187,9 @@ story.append(P("Table 2: Word2Vec nearest neighbours (stemmed forms). Polarity-b
                "retriever rely on.", "cap"))
 story.append(P("3.2 Four sentiment classifiers", "h2"))
 story.append(P(
-    "<b>Lexicon baseline.</b> A hand-built weighted opinion lexicon scored with spaCy part-of-speech "
+    "<b>Lexicon baseline.</b> A hand-built weighted opinion lexicon (movie and business "
+    "sentiment terms, e.g. <i>brilliant/boring</i> and <i>delicious/rude</i>) scored with "
+    "spaCy part-of-speech "
     "tags: adjectives are up-weighted (x1.5) because they carry most sentiment, intensifiers "
     "scale the next sentiment word, a negator flips the next sentiment word within a 3-token "
     "window, and in mixed reviews the clause after <i>but</i> dominates (x1.5 vs x0.5). Scores are "
@@ -196,9 +218,10 @@ story.append(P("3.4 RAG question answering", "h2"))
 story.append(P(
     "Only <b>training</b> reviews are indexed. Two retrievers are compared at k=5: a TF-IDF "
     "vector-space retriever and an embedding retriever (TF-IDF-weighted average of Word2Vec "
-    "vectors, cosine similarity). The evaluation set contains 20 questions — 15 answerable with "
+    "vectors, cosine similarity). The evaluation set contains 20 questions — 15 answerable "
+    "(7 movie-aspect and 8 business-aspect questions) with "
     "reference supporting review IDs selected by aspect keyword + sentiment-cue criteria, density-ranked (supporting-evidence pool, up to 50 per question), and 5 "
-    "unanswerable (personal data, box-office figures, showtimes, future release dates) — kept "
+    "unanswerable (personal data, box-office figures, future release dates) — kept "
     "separate from 10 tuning questions used to set the abstention threshold "
     f"({RAG['abstention_threshold']:.3f} cosine similarity). The generator is "
     f"<i>{RAG['generator']}</i> (Hugging Face, Apache-2.0), prompted to answer only from the "
@@ -246,7 +269,12 @@ fig("model_comparison.png", "Figure 1: Accuracy and macro-F1 by model family.")
 fig("confusion_matrices.png", "Figure 2: Confusion matrices on the held-out test set.")
 story.append(P(
     f"<b>Reading the results.</b> {NAMES[best]} is the strongest classifier "
-    f"(macro-F1 {M[best]['test']['macro_f1']:.3f}). The lexicon baseline "
+    f"(macro-F1 {M[best]['test']['macro_f1']:.3f}). Every model scores higher on the Yelp "
+    f"test slice than the IMDb slice (best model: "
+    f"{R['slices']['Yelp reviews (businesses)'][best]['accuracy']:.1%} vs "
+    f"{R['slices']['IMDb reviews (movies)'][best]['accuracy']:.1%} accuracy) — business "
+    "reviews carry a clearer sentiment signal than movie reviews, and the combined headline "
+    "number sits between the two. The lexicon baseline "
     f"({M['lexicon']['test']['macro_f1']:.3f}) shows what transparent rules alone achieve and "
     "where they break (mixed and negated reviews, Section 6). TF-IDF + Naive Bayes "
     f"({M['tfidf_nb']['test']['macro_f1']:.3f}) is the best cost/accuracy trade-off: it trains in "
@@ -255,7 +283,8 @@ story.append(P(
     f"({M['lstm']['test']['macro_f1']:.3f}) captures word order but is sensitive to truncation "
     "at 128 tokens and to seed variance. The compact BERT-mini transformer "
     f"({M['transformer']['test']['macro_f1']:.3f}) does not beat the classical model under this "
-    "compute budget: a 4-layer model fine-tuned for 2 epochs on 3,200 reviews at 96 tokens "
+    f"compute budget: a 4-layer model fine-tuned for 2 epochs on {sp['train']['n']:,} reviews "
+    "at 96 tokens "
     "cannot exploit pre-training the way a full-size transformer would, and it is also the "
     "least interpretable system. That is a genuine stakeholder finding, not a failure to hide: "
     "within a fixed lab budget, the auditable classical model is the right deployment choice, "
@@ -267,7 +296,11 @@ story.append(P(
     f"{LM['test_perplexity']:.1f} on the held-out test set — close enough that there is "
     "<b>no evidence of a material distribution shift</b> between splits, which is expected "
     "because both were drawn from the same corpus with the same sampling procedure. The "
-    f"predefined slices are more informative: long reviews score "
+    f"predefined slices are more informative. Per source, IMDb test reviews score "
+    f"{LM['test_imdb_perplexity']:.1f} and Yelp test reviews "
+    f"{LM['test_yelp_perplexity']:.1f} — the two domains differ in predictability (Yelp "
+    f"reviews are shorter and more formulaic), which is exactly why per-source classifier "
+    f"slices are reported in Section 6. Long reviews score "
     f"{LM['test_long_perplexity']:.1f} and negation-containing reviews "
     f"{LM['test_negation_perplexity']:.1f}. Where perplexity is higher, the text is less "
     "predictable from training statistics, and Section 6 checks whether classifier performance "
@@ -282,11 +315,18 @@ story.append(P(
     f"The system answered {RAG['answered_answerable']:.0%} of answerable questions and abstained "
     f"on {RAG['abstention_on_unanswerable']:.0%} of unanswerable ones. Mean faithfulness "
     f"(answer content words supported by cited text) is "
-    f"{RAG['mean_faithfulness_word_support']:.2f}. TF-IDF retrieval is competitive because the "
-    "aspect questions share vocabulary with the reviews; the embedding retriever helps where "
-    "wording differs (vocabulary mismatch) but averaged embeddings blur aspect specificity. "
-    "Every non-abstained answer cites training-corpus review IDs, verified programmatically; "
-    "the appendix lists all 20 questions, answers and citations for manual checking."))
+    f"{RAG['mean_faithfulness_word_support']:.2f}. On this two-domain corpus the embedding "
+    f"retriever ({RAG['embedding_hit_at_5']:.2f}) clearly beats TF-IDF "
+    f"({RAG['tfidf_hit_at_5']:.2f}): exact word overlap is a weaker signal when movie and "
+    "business reviews use different vocabularies for the same sentiment, while averaged "
+    "embeddings generalise across that mismatch. The generator still consumed the TF-IDF "
+    "retriever's top-3 (the primary retriever was fixed before evaluation, on tuning "
+    "questions), so the modest faithfulness score partly reflects weaker retrieved evidence "
+    "as well as the small generator; switching the primary retriever to the embedding "
+    "retriever is the obvious next step and is recorded as future work rather than tuned on "
+    "the evaluation set. Every non-abstained answer cites training-corpus review IDs, "
+    "verified programmatically; the appendix lists all 20 questions, answers and citations "
+    "for manual checking."))
 fig("retrieval.png", "Figure 4: Retriever hit-rate@5 comparison.", w=11 * cm)
 
 # ---------------------------------------------------------- 6 shift/error/ablation
@@ -298,9 +338,10 @@ for sname, svals in R["slices"].items():
         row.append(f"{svals[k]['macro_f1']:.3f}" if k in svals else "—")
     rows.append(row)
 story.append(table(rows, widths=[4.6 * cm, 1.4 * cm] + [2.7 * cm] * 4))
-story.append(P("Table 4: Macro-F1 on predefined test slices. Negation and mixed-sentiment "
-               "slices are where lexicon and classical models lose most; long reviews hurt "
-               "the truncated LSTM.", "cap"))
+story.append(P("Table 4: Macro-F1 on predefined test slices, including per-source slices. "
+               "The IMDb/Yelp rows show whether each model generalises across domains; "
+               "negation and mixed-sentiment slices are where lexicon and classical models "
+               "lose most; long reviews hurt the truncated LSTM.", "cap"))
 story.append(P("<b>Categorised errors.</b> Errors were categorised automatically (negation "
                "present, mixed sentiment words, very long/short, possible sarcasm markers); "
                "categories overlap, so counts need not sum to the error total."))
@@ -315,9 +356,10 @@ story.append(P(
     "The pattern matches the design expectations: the lexicon fails when sentiment words point "
     "both ways or negation scope exceeds its 3-token window; Naive Bayes fails on sarcasm and "
     "on reviews whose strongest words are misleading out of context; the LSTM fails on very "
-    "long reviews whose verdict arrives after the 128-token truncation point; the transformer "
-    "fails least, mainly on genuinely mixed reviews where even the gold label is debatable. "
-    "Example error excerpts with review IDs are in the appendix."))
+    "long reviews whose verdict arrives after the 128-token truncation point. The per-source "
+    "rows of Table 4 are the cross-domain check: every model is evaluated on 400 IMDb and 400 "
+    "Yelp test reviews it never saw, so a domain-specific weakness would be visible there "
+    "rather than averaged away. Example error excerpts with review IDs are in the appendix."))
 story.append(P("<b>Ablations</b> (validation macro-F1 unless stated):", "body"))
 rows = [["Ablation", "Without", "With", "Effect"],
         ["Lexicon negation handling", f"{AB['lexicon_without_negation_valid_f1']:.3f}",
@@ -339,13 +381,17 @@ story.append(P("Table 5: Ablations isolate which component causes each gain or l
 # ---------------------------------------------------------- 7 responsible AI
 story.append(P("7. Responsible AI and usability analysis", "h1"))
 story.append(P("<b>Provenance and licence.</b> IMDb reviews via Hugging Face "
-               "<i>stanfordnlp/imdb</i> (Maas et al. 2011); pre-trained models "
+               "<i>stanfordnlp/imdb</i> (Maas et al. 2011) and Yelp reviews via Hugging Face "
+               "<i>fancyzhx/yelp_polarity</i> (Zhang et al. 2015; no licence stated on the "
+               "dataset card, so raw text is not redistributed and only IDs/code are "
+               "submitted); pre-trained models "
                "<i>prajjwal1/bert-mini</i> (compact BERT) and <i>google/flan-t5-small</i> (Apache-2.0); "
                "spaCy <i>en_core_web_sm</i> (MIT). Raw review text is not redistributed; short "
                "excerpts in the appendix and demo are for academic illustration. Generated "
                "answers quote/paraphrase retrieved reviews with citations, respecting the "
                "corpus's research-use intent.", "body"))
-story.append(P("<b>Bias probe.</b> Neutral template sentences were scored by TF-IDF+NB while only "
+story.append(P("<b>Bias probe.</b> Neutral template sentences (movie and business contexts) "
+               "were scored by TF-IDF+NB while only "
                "the identity term changed; sentiment content is identical, so any shift in "
                "P(positive) is identity-term bias:"))
 rows = [["Group", "Mean P(positive) by term", "Max delta"]]
@@ -356,7 +402,8 @@ story.append(table(rows, widths=[3 * cm, 10 * cm, 3 * cm]))
 story.append(P(
     "Deltas are small but non-zero: identity terms carry weak sentiment associations learned "
     "from the corpus (and from pre-training, for the transformer). The system must therefore "
-    "not be used to score people or groups, only review text about films; slice results in "
+    "not be used to score people or groups, only review text about films and businesses; "
+    "slice results in "
     "Section 6 show where performance itself is uneven. Mitigations available within scope: "
     "identity-term masking before classification, and reporting per-slice metrics alongside "
     "headline scores so uneven performance cannot hide.", "body"))
@@ -386,14 +433,19 @@ story.append(PageBreak())
 story.append(P("Model card (one page)", "h1"))
 story.append(table([
     ["Field", "Detail"],
-    ["System", "Trustworthy Review Intelligence: 4 sentiment classifiers + RAG QA over IMDb reviews"],
-    ["Intended use", "Aggregate sentiment and aspect-level Q&A over movie reviews for analysts; "
+    ["System", "Trustworthy Review Intelligence: 4 sentiment classifiers + RAG QA over IMDb + Yelp reviews"],
+    ["Intended use", "Aggregate sentiment and aspect-level Q&A over movie and business reviews "
+                     "for analysts; "
                      "teaching/demo use. Human reviewer stays in the loop."],
     ["Not intended for", "Scoring people or groups; moderation decisions without human review; "
-                         "domains other than English movie reviews without re-evaluation."],
-    ["Training data", f"IMDb (Maas et al. 2011) via stanfordnlp/imdb; {R['dataset']['subset']:,} "
-                      f"balanced subset; splits {sp['train']['n']}/{sp['valid']['n']}/"
-                      f"{sp['test']['n']}, seed 42. Raw text not redistributed."],
+                         "domains other than English movie/business reviews without "
+                         "re-evaluation."],
+    ["Training data", f"IMDb (Maas et al. 2011) via stanfordnlp/imdb "
+                      f"({R['dataset']['sources']['imdb']:,}) + Yelp (Zhang et al. 2015) via "
+                      f"fancyzhx/yelp_polarity ({R['dataset']['sources']['yelp']:,}); "
+                      f"{R['dataset']['subset']:,} combined; splits "
+                      f"{sp['train']['n']}/{sp['valid']['n']}/{sp['test']['n']}, seed 42. "
+                      "Raw text not redistributed."],
     ["Models", "Lexicon (POS+negation); TF-IDF+NB; BiLSTM+Word2Vec (3 seeds); "
                "prajjwal1/bert-mini fine-tuned; flan-t5-small generator; TF-IDF + "
                "embedding retrievers."],
@@ -407,7 +459,8 @@ story.append(table([
                       "negation, mixed sentiment, very long reviews."],
     ["Privacy", f"PII filter caught {pv['caught']}/{pv['planted']} planted identifiers; "
                 "residual risk from unrecognised name formats."],
-    ["Limitations", "Binary labels only; English only; 4,000-review subset; transformer single "
+    ["Limitations", f"Binary labels only; English only; {R['dataset']['subset']:,}-review "
+                    "two-domain subset; transformer single "
                     "seed; LSTM truncation at 128 tokens; generator can still paraphrase "
                     "imperfectly — citations must be checked."],
     ["Recommended deployment", "Shadow mode with human review; monitor slice metrics and "
@@ -418,7 +471,9 @@ story.append(table([
 # ---------------------------------------------------------- 8 limitations
 story.append(P("8. Limitations and conclusions", "h1"))
 story.append(P(
-    "Limitations are explicit: a 4,000-review subset of one English movie-review corpus; binary "
+    f"Limitations are explicit: a {R['dataset']['subset']:,}-review subset of two English "
+    "review corpora (movies and businesses — other domains such as product or app reviews are "
+    "untested); binary "
     "labels with no true neutral class; a single transformer seed; LSTM truncation; a small "
     "generator whose answers need citation checking; gold QA references built by keyword/cue "
     "criteria rather than full manual annotation; and no collection dates, so temporal shift "
@@ -447,6 +502,9 @@ story.append(P("10. References and acknowledgements", "h1"))
 for ref in [
     "Maas, A. L. et al. (2011). Learning Word Vectors for Sentiment Analysis. ACL-HLT.",
     "Hugging Face dataset: stanfordnlp/imdb. https://huggingface.co/datasets/stanfordnlp/imdb",
+    "Zhang, X., Zhao, J. & LeCun, Y. (2015). Character-level Convolutional Networks for Text "
+    "Classification. NeurIPS. Dataset: Yelp polarity reviews via Hugging Face "
+    "fancyzhx/yelp_polarity. https://huggingface.co/datasets/fancyzhx/yelp_polarity",
     "Devlin, J. et al. (2019). BERT: Pre-training of Deep Bidirectional Transformers "
     "for Language Understanding. NAACL-HLT. Model: prajjwal1/bert-mini (compact BERT, "
     "Hugging Face).",
@@ -471,21 +529,22 @@ story.append(P("Appendix A: RAG evaluation — all 20 questions", "h1"))
 rows = [["ID", "Question", "Answer (abstained?)", "Cited reviews"]]
 for q in QA:
     a = ANS[q["question_id"]]
-    rows.append([q["question_id"], q["question"],
-                 ("ABSTAINED — " if a["abstained"] else "") + a["answer"][:300],
+    rows.append([q["question_id"], _esc(q["question"]),
+                 ("ABSTAINED — " if a["abstained"] else "") + _esc(a["answer"][:300]),
                  ", ".join(a["cited_review_ids"]) or "—"])
 story.append(table(rows, widths=[1.2 * cm, 4.6 * cm, 7.4 * cm, 3.3 * cm]))
 story.append(P("Appendix B: Privacy filter test cases", "h1"))
 rows = [["Input (synthetic)", "Masked output", "Missed"]]
 for d in R["privacy_details"]:
-    rows.append([d["input"], d["masked"], ", ".join(d["missed"]) or "none"])
+    rows.append([_esc(d["input"]), _esc(d["masked"]),
+                 _esc(", ".join(d["missed"])) or "none"])
 story.append(table(rows, widths=[5.5 * cm, 7.5 * cm, 3.5 * cm]))
 story.append(P("Appendix C: Example classification errors", "h1"))
 for k in NAMES:
     story.append(P(NAMES[k], "h2"))
     for ex in R["error_analysis"][k]["examples"]:
         story.append(P(f"<b>{ex['review_id']}</b> (true: {ex['true']}): "
-                       f"“{ex['excerpt']}…”", "body"))
+                       f"“{_esc(ex['excerpt'])}…”", "body"))
 
 def footer(canvas, doc):
     canvas.saveState()

@@ -13,20 +13,20 @@ code = lambda s: nb.cells.append(nbf.v4.new_code_cell(s))
 
 md("""# Trustworthy Review Intelligence
 ### COMP-441 Natural Language Processing — Complex Computing Problem
-**Sentiment analysis + retrieval-augmented question answering over IMDb movie reviews, audited for accuracy, bias, privacy and faithfulness.**
+**Sentiment analysis + retrieval-augmented question answering over IMDb movie reviews + Yelp business reviews, audited for accuracy, bias, privacy and faithfulness.**
 
 | | |
 |---|---|
-| Corpus | IMDb movie reviews (Maas et al. 2011) via Hugging Face `stanfordnlp/imdb` |
-| Subset | 4,000 reviews (2,000 positive / 2,000 negative), de-duplicated |
-| Splits | Stratified 80:10:10 train/validation/test, seed 42 |
+| Corpus | IMDb movie reviews (Maas et al. 2011) via `stanfordnlp/imdb` + Yelp business reviews (Zhang et al. 2015) via `fancyzhx/yelp_polarity` |
+| Subset | 7,999 reviews (3,999 IMDb + 4,000 Yelp), balanced per source, same cleaning + de-duplication for both |
+| Splits | Stratified 80:10:10 train/validation/test by source+label, seed 42 (test = 400 IMDb + 400 Yelp) |
 | Models | Lexicon (POS + negation) · TF-IDF + Naive Bayes · LSTM + Word2Vec (3 seeds) · fine-tuned BERT-mini |
 | RAG | TF-IDF retriever vs Word2Vec-embedding retriever, flan-t5-small generator, citations + abstention |
 | Budget | Single CPU machine, full run well under 60 minutes |
 
 **How to run:** `pip install -r requirements.txt`, then run all cells top to bottom. The dataset and pre-trained models download automatically. Outputs (`predictions.csv`, `split_ids.csv`, `retrieval.csv`, `qa_eval.json`, `answers.json`, `results.json`) are written to `../outputs/` and can be independently verified with `python ../src/evaluate.py`.
 
-**Assumptions (stated up front):** binary labels as supplied by IMDb (rating >= 7 positive, <= 4 negative; neutral 5-6 star reviews are excluded by the corpus itself); a lexicon score inside a validation-tuned neutral band is reported as *mixed/neutral* but forced to a binary label for scoring; a RAG answer counts as *supported* only when the top retrieved review clears a similarity threshold tuned on separate tuning questions, otherwise the system abstains.""")
+**Assumptions (stated up front):** binary labels as supplied by the corpora (IMDb rating >= 7 positive, <= 4 negative; Yelp 3-4 stars positive, 1-2 stars negative; neutral middle ratings are excluded by the corpora themselves); a lexicon score inside a validation-tuned neutral band is reported as *mixed/neutral* but forced to a binary label for scoring; a RAG answer counts as *supported* only when the top retrieved review clears a similarity threshold tuned on separate tuning questions, otherwise the system abstains.""")
 
 code("""import os, sys, time, json
 sys.path.insert(0, os.path.abspath('../src'))
@@ -36,7 +36,7 @@ t0 = time.time()
 print('Seed fixed to 42. Stages below mirror src/run_all.py exactly.')""")
 
 md("""## 1. Data — provenance, de-duplication, stratified splits
-IMDb reviews were collected by Maas et al. (2011) for sentiment research; the Hugging Face mirror `stanfordnlp/imdb` provides the official 25,000-review train split used here. Raw text is **not** redistributed in the submission ZIP — this notebook downloads it, de-duplicates by normalised-text hash, samples a balanced 4,000-review subset (seed 42) and creates stratified 80:10:10 splits. Split membership is saved to `outputs/split_ids.csv`. Models are fitted on train only, tuned on validation only, and evaluated once on the held-out test set.""")
+Two public corpora: IMDb movie reviews (Maas et al. 2011; Hugging Face mirror `stanfordnlp/imdb`, official 25,000-review train split) and Yelp business reviews (Zhang et al. 2015; Hugging Face mirror `fancyzhx/yelp_polarity`, 560,000-review train split; label semantics verified from the dataset card — 1-2 stars negative, 3-4 stars positive). The CCP recommends one corpus of 2,000-5,000 reviews; this project deliberately uses two corpora of ~4,000 each so cross-domain generalisation is measured (per-source slices) rather than assumed. Raw text is **not** redistributed in the submission ZIP — this notebook downloads it, applies the same cleaning to both sources (entity unescape, HTML/URL strip, minimum length, exact-duplicate removal by cleaned-text hash within and across sources), samples balanced subsets (seed 42; 3,999 IMDb after one duplicate pair is dropped + 4,000 Yelp = 7,999) and creates stratified 80:10:10 splits by source+label. Split membership is saved to `outputs/split_ids.csv`. Models are fitted on train only, tuned on validation only, and evaluated once on the held-out test set.""")
 code("splits = tri.load_data()")
 
 md("""## 2. Preprocessing
@@ -72,11 +72,11 @@ Emails, phone numbers, URLs, card numbers and CNIC-style IDs are masked by regul
 code("privacy = tri.run_privacy()")
 
 md("""## 10. Bias probe — identity-term substitution
-Neutral template sentences are scored by the TF-IDF+NB model while only the identity term changes (gender, religion, nationality, age). Any systematic shift in P(positive) is evidence of identity-term bias, since the sentiment content is identical.""")
+Neutral template sentences (movie and business contexts) are scored by the TF-IDF+NB model while only the identity term changes (gender, religion, nationality, age). Any systematic shift in P(positive) is evidence of identity-term bias, since the sentiment content is identical.""")
 code("bias = tri.run_bias(nb)")
 
 md("""## 11. RAG question answering — two retrievers, cited answers, abstention
-Only **training** reviews are indexed. 20 evaluation questions (15 answerable with reference supporting review IDs, 5 unanswerable) are kept separate from the 10 tuning questions used to set the abstention threshold. Both retrievers are compared at k=5; the primary (TF-IDF) retriever feeds privacy-filtered snippets to `google/flan-t5-small`, which must answer only from that evidence. Citations are attached programmatically from retrieval, and the system abstains when the top similarity is below threshold.""")
+Only **training** reviews are indexed. 20 evaluation questions (15 answerable across both domains with reference supporting review IDs, 5 unanswerable) are kept separate from the 10 tuning questions used to set the abstention threshold. Both retrievers are compared at k=5; the primary (TF-IDF) retriever feeds privacy-filtered snippets to `google/flan-t5-small`, which must answer only from that evidence. Citations are attached programmatically from retrieval, and the system abstains when the top similarity is below threshold.""")
 code("rag = tri.run_rag(splits, w2v)")
 
 md("""## 12. Save predictions, metrics, slices, ablations, error analysis

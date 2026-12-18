@@ -5,17 +5,17 @@
     "cited_review_ids": [
       "imdb_01499",
       "imdb_16958",
-      "imdb_06268"
+      "imdb_00063"
     ],
     "abstained": false
   },
   {
     "question_id": "q02",
-    "answer": "It's not funny.",
+    "answer": "This is a great movie.",
     "cited_review_ids": [
+      "yelp_neg_0805",
       "imdb_12987",
-      "imdb_09699",
-      "imdb_21759"
+      "yelp_pos_1660"
     ],
     "abstained": false
   },
@@ -25,127 +25,127 @@
     "cited_review_ids": [
       "imdb_09466",
       "imdb_17926",
-      "imdb_11026"
+      "imdb_03843"
     ],
     "abstained": false
   },
   {
     "question_id": "q04",
-    "answer": "It's a pity.",
+    "answer": "This is a sexy comedy that is slapstick and sluggish.",
     "cited_review_ids": [
-      "imdb_12987",
       "imdb_09699",
-      "imdb_21759"
+      "imdb_12987",
+      "yelp_neg_0805"
     ],
     "abstained": false
   },
   {
     "question_id": "q05",
-    "answer": "A Classic is something that everybody wants to have read but nobody wants to read. A Classic and a classic are both great. [imdb_01589]",
+    "answer": "The pacing was very slow.",
     "cited_review_ids": [
-      "imdb_24301",
-      "imdb_23180",
-      "imdb_01589"
+      "yelp_neg_1764",
+      "yelp_pos_0812",
+      "yelp_pos_1260"
     ],
     "abstained": false
   },
   {
     "question_id": "q06",
-    "answer": "It's not worth the money.",
+    "answer": "a).",
     "cited_review_ids": [
-      "imdb_17743",
-      "imdb_12987",
-      "imdb_09649"
+      "imdb_14428",
+      "imdb_11368",
+      "yelp_neg_0348"
     ],
     "abstained": false
   },
   {
     "question_id": "q07",
-    "answer": "shallow and uninteresting",
+    "answer": "Because they are a bunch of people who are not interested in the movie.",
     "cited_review_ids": [
-      "imdb_12607",
-      "imdb_01981",
-      "imdb_06937"
+      "yelp_neg_1402",
+      "imdb_12487",
+      "imdb_07709"
     ],
     "abstained": false
   },
   {
     "question_id": "q08",
-    "answer": "This anime greatly disappointed me because it removed the comedy and high quality action of the manga and OVA. What it left behind was merely a husk of what it could have been.",
+    "answer": "[1].",
     "cited_review_ids": [
-      "imdb_08786",
-      "imdb_12313",
-      "imdb_09791"
+      "imdb_23180",
+      "yelp_pos_0903",
+      "imdb_24735"
     ],
     "abstained": false
   },
   {
     "question_id": "q09",
-    "answer": "The acting is a bit sloppy and the plot is stale.",
+    "answer": "The service was excellent. The service from the staff was excellent",
     "cited_review_ids": [
-      "imdb_14428",
-      "imdb_11368",
-      "imdb_15976"
+      "yelp_pos_1337",
+      "yelp_neg_0223",
+      "yelp_neg_1800"
     ],
     "abstained": false
   },
   {
     "question_id": "q10",
-    "answer": "It is a bad movie.",
+    "answer": "[yelp_pos_0658] Charming place! Plenty of fountains and garden decor. [yellowp_p_0386] This place gets a 4 star based on the decor itself. There is",
     "cited_review_ids": [
-      "imdb_12987",
-      "imdb_09699",
-      "imdb_11074"
+      "yelp_pos_0658",
+      "yelp_pos_0386",
+      "yelp_pos_1835"
     ],
     "abstained": false
   },
   {
     "question_id": "q11",
-    "answer": "The special effects are a bit cheesy, but the visuals are surprisingly good.",
+    "answer": "The prices are very reasonable.",
     "cited_review_ids": [
-      "imdb_05386",
-      "imdb_06420",
-      "imdb_00485"
+      "imdb_12987",
+      "yelp_neg_0805",
+      "yelp_pos_1660"
     ],
     "abstained": false
   },
   {
     "question_id": "q12",
-    "answer": "It's a pity that the movie is a waste of time.",
+    "answer": "They are rude and rude.",
     "cited_review_ids": [
-      "imdb_12987",
-      "imdb_09699",
-      "imdb_21759"
+      "yelp_neg_1764",
+      "yelp_pos_0812",
+      "yelp_pos_1260"
     ],
     "abstained": false
   },
   {
     "question_id": "q13",
-    "answer": "Because they were trying to make a movie that was cheesiest and stupidest.",
+    "answer": "[ii]",
     "cited_review_ids": [
-      "imdb_12487",
-      "imdb_07709",
-      "imdb_06937"
+      "yelp_pos_0921",
+      "yelp_neg_1889",
+      "yelp_neg_0261"
     ],
     "abstained": false
   },
   {
     "question_id": "q14",
-    "answer": "a great film",
+    "answer": "a pig bucket of BK",
     "cited_review_ids": [
-      "imdb_19550",
-      "imdb_21531",
-      "imdb_23187"
+      "yelp_neg_1231",
+      "imdb_12987",
+      "yelp_neg_0805"
     ],
     "abstained": false
   },
   {
     "question_id": "q15",
-    "answer": "a bad movie",
+    "answer": "They are not satisfied with the service.",
     "cited_review_ids": [
-      "imdb_12987",
-      "imdb_06394",
-      "imdb_09699"
+      "yelp_neg_0880",
+      "yelp_neg_0190",
+      "yelp_neg_0172"
     ],
     "abstained": false
   },
