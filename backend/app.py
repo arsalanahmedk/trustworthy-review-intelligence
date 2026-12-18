@@ -1,0 +1,234 @@
+"""Trustworthy Review Intelligence — backend API.
+
+Serves the exact model from the CCP pipeline: TF-IDF (1,2)-grams +
+Multinomial Naive Bayes (alpha=1.0) trained on the 6,399-review training
+split of the combined IMDb+Yelp corpus (test accuracy 86.88%), RAG
+retrieval over those same training reviews with citations and abstention,
+and the regex privacy filter. Artifacts are plain numpy/json exported by
+train_artifacts.py — no pickle, no scikit-learn at runtime.
+
+Endpoints:
+  GET  /api/health
+  POST /api/sentiment  {"text": "..."}
+  POST /api/ask        {"question": "..."}
+  POST /api/privacy    {"text": "..."}
+"""
+import json
+import math
+import os
+import re
+from collections import Counter
+
+import numpy as np
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from nltk.stem import PorterStemmer
+from pydantic import BaseModel
+
+ART = os.path.join(os.path.dirname(os.path.abspath(__file__)), "artifacts")
+
+# --- preprocessing: identical to src/tri.py (clean -> stopwords -> stem) ---
+STOP = set("""a an the and or but if then else of at by for with about into through
+after over between out against during without before under around among i me my we
+our you your he him his she her it its they them their this that these those am is
+are was were be been being have has had do does did as so than too can will just
+should now in on to from up down""".split())
+NEGATORS = {"not", "no", "never", "cannot", "n't", "hardly", "barely", "scarcely"}
+_stemmer = PorterStemmer()
+
+
+def clean_text(text):
+    t = re.sub(r"<[^>]+>", " ", text)
+    t = re.sub(r"https?://\S+|www\.\S+", " URL ", t)
+    t = t.replace("n't", " not").replace("'re", " are").replace("'ve", " have")
+    t = re.sub(r"([!?]){2,}", r" \1 ", t)
+    return t
+
+
+def tokenize(text):
+    toks = re.findall(r"[a-z]+", clean_text(text).lower())
+    toks = [t for t in toks if t not in STOP or t in NEGATORS]
+    return [_stemmer.stem(t) for t in toks]
+
+
+# --- artifacts ---
+_m = np.load(os.path.join(ART, "model.npz"), allow_pickle=False)
+VOCAB = {w: i for i, w in enumerate(_m["vocab"].tolist())}
+IDF = _m["idf"].astype(np.float64)
+FLP = _m["feature_log_prob"].astype(np.float64)      # [class][feature]
+CLP = _m["class_log_prior"].astype(np.float64)
+_r = np.load(os.path.join(ART, "rag.npz"), allow_pickle=False)
+RAG_INDICES, RAG_INDPTR, RAG_DATA = _r["indices"], _r["indptr"], _r["data"]
+RAG_SHAPE = tuple(_r["shape"].tolist())
+with open(os.path.join(ART, "train_reviews.json")) as f:
+    REVIEWS = json.load(f)
+
+
+def tfidf_vector(tokens):
+    """Replicates TfidfVectorizer(ngram_range=(1,2), sublinear_tf=True,
+    norm='l2') transform for one document. Returns {feature_index: value}."""
+    feats = list(tokens) + [f"{a} {b}" for a, b in zip(tokens, tokens[1:])]
+    counts = Counter(f for f in feats if f in VOCAB)
+    vec = {}
+    for f, c in counts.items():
+        i = VOCAB[f]
+        vec[i] = (1.0 + math.log(c)) * IDF[i]
+    norm = math.sqrt(sum(v * v for v in vec.values())) or 1.0
+    return {i: v / norm for i, v in vec.items()}
+
+
+# --- privacy: same regex patterns as src/tri.py PII_PATTERNS + HANDLE ---
+PII_PATTERNS = [
+    ("EMAIL", re.compile(r"\b[\w.+-]+@[\w-]+\.[\w.]+\b")),
+    ("CARD", re.compile(r"\b(?:\d[ -]?){13,16}\b")),
+    ("PHONE", re.compile(r"(?:\+\d{1,3}[ -]?)?(?:\(?\d{3,4}\)?[ -]?)\d{3,4}[ -]?\d{4}\b")),
+    ("URL", re.compile(r"https?://\S+|www\.\S+")),
+    ("CNIC", re.compile(r"\b\d{5}-\d{7}-\d\b")),
+    ("HANDLE", re.compile(r"@[A-Za-z0-9_]{2,}")),
+]
+
+
+def privacy_filter(text):
+    counts = Counter()
+    out = text
+    for tag, pat in PII_PATTERNS:
+        out, k = pat.subn(f"[{tag}]", out)
+        if k:
+            counts[tag] += k
+    return out, dict(counts)
+
+
+# --- app ---
+app = FastAPI(title="Trustworthy Review Intelligence API")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "https://arsalanahmedk.github.io",
+        "http://localhost:8000",
+        "http://127.0.0.1:8000",
+    ],
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type"],
+)
+
+
+class TextIn(BaseModel):
+    text: str
+
+
+class AskIn(BaseModel):
+    question: str
+
+
+@app.get("/api/health")
+def health():
+    return {
+        "status": "ok",
+        "model": "TF-IDF (1,2)-grams + Multinomial Naive Bayes (alpha=1.0)",
+        "corpus": "IMDb 3,999 + Yelp 4,000 = 7,999 reviews; trained on 6,399",
+        "test_accuracy": 0.8688,
+    }
+
+
+@app.post("/api/sentiment")
+def sentiment(body: TextIn):
+    tokens = tokenize(body.text)
+    vec = tfidf_vector(tokens)
+    logp = CLP.copy()
+    for i, v in vec.items():
+        logp += v * FLP[:, i]
+    p = np.exp(logp - logp.max())
+    p = p / p.sum()
+    label = int(np.argmax(p))
+    # evidence: unigram features present, ranked by contribution to verdict
+    diff = FLP[1] - FLP[0]
+    inv_vocab = None
+    evidence = []
+    for i, v in vec.items():
+        contrib = v * diff[i]
+        if abs(contrib) < 1e-9:
+            continue
+        if inv_vocab is None:
+            inv_vocab = {idx: w for w, idx in VOCAB.items()}
+        word = inv_vocab[i]
+        if " " in word:
+            continue
+        evidence.append({
+            "word": word,
+            "weight": round(float(contrib), 4),
+            "direction": "positive" if contrib > 0 else "negative",
+        })
+    evidence.sort(key=lambda e: -abs(e["weight"]))
+    return {
+        "label": "positive" if label == 1 else "negative",
+        "confidence": round(float(p[label]) * 100, 1),
+        "probabilities": {
+            "negative": round(float(p[0]), 4),
+            "positive": round(float(p[1]), 4),
+        },
+        "evidence": evidence[:8],
+        "engine": "backend TF-IDF + Naive Bayes",
+    }
+
+
+# personal-data / external-fact questions no review corpus can support
+# (same intent guardrail idea as the pipeline's abstention design)
+GUARDRAIL = re.compile(
+    r"\b(password|wi-?fi|phone number|email address|home address|"
+    r"credit card|ticket price|opening hours|how much does it cost)\b",
+    re.IGNORECASE,
+)
+ABSTAIN_THRESHOLD = 0.08  # pipeline tuning threshold (src/tri.py run_rag)
+
+
+@app.post("/api/ask")
+def ask(body: AskIn):
+    q = tfidf_vector(tokenize(body.question))
+    sims = np.zeros(RAG_SHAPE[0], dtype=np.float64)
+    if q:
+        q_idx = np.array(sorted(q.keys()))
+        q_val = np.array([q[i] for i in q_idx])
+        # sparse matrix-vector product over the stored CSR index
+        rows = np.repeat(np.arange(RAG_SHAPE[0]), np.diff(RAG_INDPTR))
+        mask = np.isin(RAG_INDICES, q_idx)
+        pos = np.searchsorted(q_idx, RAG_INDICES[mask])
+        np.add.at(sims, rows[mask], RAG_DATA[mask] * q_val[pos])
+    order = np.argsort(-sims)[:5]
+    retrieved = [{
+        "id": REVIEWS[i]["id"],
+        "source": REVIEWS[i]["source"],
+        "label": REVIEWS[i]["label"],
+        "similarity": round(float(sims[i]), 4),
+        "excerpt": REVIEWS[i]["excerpt"],
+    } for i in order if sims[i] > 0.02]
+
+    if GUARDRAIL.search(body.question) or not retrieved or retrieved[0]["similarity"] < ABSTAIN_THRESHOLD:
+        return {
+            "abstained": True,
+            "answer": ("I don’t know — the reviews don’t contain enough evidence "
+                       "to answer that. Rather than invent an answer, the "
+                       "system abstains."),
+            "retrieved": retrieved,
+            "engine": "backend TF-IDF retrieval over 6,399 training reviews",
+        }
+    top = retrieved[:3]
+    pos = sum(1 for r in top if r["label"] == "positive")
+    mood = ("consistently positive" if pos == len(top)
+            else "consistently negative" if pos == 0
+            else "mostly positive, with some criticism" if pos > len(top) / 2
+            else "mostly negative, with some praise")
+    quotes = " ".join(
+        f"“{r['excerpt'].split('. ')[0].rstrip('.')}.” [{r['id']}]" for r in top)
+    return {
+        "abstained": False,
+        "answer": f"Reviewers are {mood} on this. {quotes}",
+        "retrieved": retrieved,
+        "engine": "backend TF-IDF retrieval over 6,399 training reviews",
+    }
+
+
+@app.post("/api/privacy")
+def privacy(body: TextIn):
+    masked, counts = privacy_filter(body.text)
+    return {"masked": masked, "counts": counts,
+            "engine": "backend regex privacy filter"}
