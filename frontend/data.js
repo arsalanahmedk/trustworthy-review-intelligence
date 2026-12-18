@@ -7,173 +7,199 @@ const RESULTS = {
   "models": [
     {
       "name": "Lexicon (POS + negation)",
-      "accuracy": 0.7225,
-      "macroF1": 0.7145,
-      "precision": 0.6667,
-      "recall": 0.89,
+      "accuracy": 0.755,
+      "macroF1": 0.7492,
+      "precision": 0.6954,
+      "recall": 0.9075,
       "note": "Transparent rule-based baseline"
     },
     {
       "name": "TF-IDF + Naive Bayes",
-      "accuracy": 0.8525,
-      "macroF1": 0.8525,
-      "precision": 0.8473,
-      "recall": 0.86,
+      "accuracy": 0.8688,
+      "macroF1": 0.8687,
+      "precision": 0.8792,
+      "recall": 0.855,
       "note": "Fast classical model"
     },
     {
       "name": "LSTM + Word2Vec",
-      "accuracy": 0.835,
-      "macroF1": 0.8349,
-      "precision": 0.8526,
-      "recall": 0.81,
+      "accuracy": 0.8213,
+      "macroF1": 0.8205,
+      "precision": 0.8703,
+      "recall": 0.755,
       "note": "Mean of 3 seeds"
     },
     {
       "name": "BERT-mini (fine-tuned)",
-      "accuracy": 0.7525,
-      "macroF1": 0.7524,
-      "precision": 0.7644,
-      "recall": 0.73,
+      "accuracy": 0.7837,
+      "macroF1": 0.7837,
+      "precision": 0.7963,
+      "recall": 0.7625,
       "note": "Pre-trained transformer"
     }
   ],
   "dataset": {
-    "total": 4000,
-    "train": 3200,
-    "valid": 400,
-    "test": 400
+    "total": 7999,
+    "imdb": 3999,
+    "yelp": 4000,
+    "train": 6399,
+    "valid": 800,
+    "test": 800
   },
   "rag": {
-    "tfidfHit5": 0.4667,
-    "embeddingHit5": 0.4,
+    "tfidfHit5": 0.3333,
+    "embeddingHit5": 0.5333,
     "abstention": 1.0,
-    "faithfulness": 0.6534
+    "faithfulness": 0.3927
   },
   "perplexity": {
-    "valid": 1622.0,
-    "test": 1719.4
+    "valid": 1774.5,
+    "test": 1727.8
   },
   "sampleReviews": [
     {
       "id": "imdb_18877",
+      "source": "imdb",
       "label": "positive",
       "text": "This episode of Twilight Zone combines a silent section (1890) with melodramatic acting and sight gags, an homage to the early Buster Keaton films. Lots of slapstick: Buster falling on a bulkhead door, falling in a puddle, running around pants-less. Silly scientist's invention of a Time Helmet, reminiscent of a Flash Gordon idea of what t\u2026"
     },
     {
       "id": "imdb_12422",
+      "source": "imdb",
       "label": "negative",
       "text": "Bad acting, bad lighting, bad plot!! This had the quality of a porno movie. I have seen more interesting home video of a boring wedding than this movie...it sucked big time!! Don't waste your time or money on this crap! It's amazing that they allow this kind of smut to even be released on video, it should be a crime!!\u2026"
     },
     {
       "id": "imdb_14455",
+      "source": "imdb",
       "label": "positive",
       "text": "This is one of my all-time favorites. Great music and some funny bits. I laugh every time at Millie, the maid pretending to be a d\u00e9butante, holding her dainty hankie while chatting, and mindlessly polishing furniture with it as she chats. I just never can get past her French accent never being a problem as they try to pass her off as the\u2026"
     },
     {
       "id": "imdb_09184",
+      "source": "imdb",
       "label": "negative",
       "text": "I actually saw this movie in the theater back in it's original release. It was painful to watch Peter Sellers embarrass himself so badly. The story was incredibly lame and difficult to follow, and the ending was ridiculous. It was just sad to see how the mighty had fallen. I won't say that I'm a huge Peter Sellers fan, but I did thoroughl\u2026"
     },
     {
       "id": "imdb_15119",
+      "source": "imdb",
       "label": "positive",
       "text": "I think Lion King 1 1/2 is one of the best sequels ever as if not the best out of the three Lion King movies! In the movie Timon and Pumbaa tell us where they came from and having trouble fitting in with others such as Timon having trouble digging tunnels with other Meercats! Timon and Pumbaa journey off into finding their dream place and\u2026"
     },
     {
       "id": "imdb_11827",
+      "source": "imdb",
       "label": "negative",
       "text": "This movie was supposed to have depicted a 'ladie's man' bachelor who was ready and willing to settle down once and for all. However, I did not care for his mission to settle down, because I didn't care for his character. I don't understand what all of these beautiful women saw in him. He had absolutely no class, or charisma. He should've\u2026"
     },
     {
-      "id": "imdb_16725",
-      "label": "positive",
-      "text": "This film is one of those that has a resounding familiarity to it. It is earthy, grounded and a film that will make you think...and smile. Paul Reiser and Peter Falk take you on a journey that you will not forget. The soundtrack is beautifully varied and fitting; and the film itself is like a breath of fresh air. This surely deserves reco\u2026"
-    },
-    {
-      "id": "imdb_09649",
-      "label": "negative",
-      "text": "I am sorry to say that it was one of the worst films I've ever seen. Although visually fascinating (e.g. the use of colour was absolutely stunning), it was pretty boring and disturbing (see the father/son incest). What's more, music is totally absent, and if you think of those wonderful soundtracks by Michael Nyman (who wrote the soundtra\u2026"
-    },
-    {
       "id": "imdb_17546",
+      "source": "imdb",
       "label": "positive",
       "text": "All in all a good film and better for the fact that had the film not been made the story might remain hidden to the masses. Brosnan does a good job as the native American with a hidden past and the photography is stunning. To some, this may be too whimsical, to others boring - for me it is a gentle, well-told tale and perfect for family v\u2026"
     },
     {
       "id": "imdb_12153",
+      "source": "imdb",
       "label": "negative",
       "text": "Does anything at all happen in this movie. There are only the bizarre short scenes where I didn't know what the hell was going on so that doesn't count. This movie is sooo boring it hurts, and this is coming from a person who likes it when movies are about making movies. Confused?, well I was after watching this crap. What was Donald Suth\u2026"
     },
     {
       "id": "imdb_24021",
+      "source": "imdb",
       "label": "positive",
       "text": "This movie, even though is about one of the most favorite topics of Mexican producers producers: the extreme life in our cities, has a funny way to put it on the screen. Four of the more important Mexican directors, of the last times, approach histories of our city framed in diverse literary sorts as it can be the farce or the satire, whi\u2026"
     },
     {
       "id": "imdb_04696",
+      "source": "imdb",
       "label": "negative",
       "text": "Half the reviews were good so i took a chance for $10. Sure Priscilla Barnes had some sex talk but it wasn't much. The whole plot later that she may be the other actress mother & the documentary maker falling for the young woman is stretching it. Its not funny its not that raunchy its not much of anything but a waste of time. Boogie Night\u2026"
     },
     {
       "id": "imdb_23792",
+      "source": "imdb",
       "label": "positive",
       "text": "Imagine being so hampered by a bureaucracy that a one man spends 8 year's of his life, and has a mental breakdown trying to solve a mass murder case virtually by himself! The murder technique is clear, but a government unwilling to admit the truth let's a monster destroy dozens of lives. When I think my job is stressful, I merely remember\u2026"
     },
     {
       "id": "imdb_07684",
+      "source": "imdb",
       "label": "negative",
       "text": "\"The Secretary\" is one of those cheesy, cliched, \"thrillers\" that one is subjected to watching on a Sunday afternoon, when there is virtually nothing else on. While the plot (a demented woman becomes jealous of all who succeed over her in the office and decides to do whatever she can to stop them) may be one of a kind, I recognized countl\u2026"
     },
     {
-      "id": "imdb_20208",
+      "id": "yelp_pos_0534",
+      "source": "yelp",
       "label": "positive",
-      "text": "It is ironic that during the '50s, when Douglas Sirk was at his most successful in terms of audience appeal, he was virtually ignored by the critics He is now seen, however, as a director of formidable intellect who achieved his best work in melodrama \"Written on the Wind\" is about the downfall of a Texan oil dynasty surrounded by worthle\u2026"
+      "text": "3.5 Stars\\n\\nChristos is a sort of charmingly run-down sort of place, particularly given that many of the other offerings in the Cultural District are pretty new joints. The food is better than average. Having just eaten at DC's supposedly cheapest and best Greek restaurant the week I was in Pittsburgh, I found the food to be more authent\u2026"
     },
     {
-      "id": "imdb_08241",
+      "id": "yelp_neg_0301",
+      "source": "yelp",
       "label": "negative",
-      "text": "Non existent plot, tons of poorly directed / super-cheesy scenes (Snipers / world famous sharpshooters who can't even hit their targets a few feet away? plus what's up with the ending?---> a bunch of law enforcers vandalizing a carnival's shooting gallery? WTH?), technical mistakes (how many bullets can you fit into a magazine of a glock?\u2026"
+      "text": "Average food. You can tell they use cheap steak and lobster. The sauces are not good and they are constantly rushing you. I literally had my soup and salad delivered within 30 seconds of each other. Then the chef comes out to rush us. The server is stuck constantly refilling tiny glasses and trying to rush us so we have room for hot food\u2026"
     },
     {
-      "id": "imdb_13854",
+      "id": "yelp_pos_1207",
+      "source": "yelp",
       "label": "positive",
-      "text": "I love this movie very much i watched it over and over. I don't see why anyone would think this movie wasn't good. Maybe you have seen better or whatever it is i personally love it. It is one of my favorite movies and I am not Hindi at all but i do love it. It might be a little like \"Pretty Woman\" but i haven't seen that and I don't think\u2026"
+      "text": "I came here just before a Pirates game so it was extremely busy. As a result I sat at the bar. I ordered the Pacific Salmon salad and it was absolutely delicious. The service was very friendly and attentive. The price seemed reasonable. My only issues were that there were some left over plates of food nearby that were waiting to be taken\u2026"
     },
     {
-      "id": "imdb_07052",
+      "id": "yelp_neg_1986",
+      "source": "yelp",
       "label": "negative",
-      "text": "I'm sorry but I didn't like this doc very much. I can think of a million ways it could have been better. The people who made it obviously don't have much imagination. The interviews aren't very interesting and no real insight is offered. The footage isn't assembled in a very informative way, either. It's too bad because this is a movie th\u2026"
+      "text": "I have always enjoyed the food at Aquavina, so it's a shame that the lunch service is so horrible. \\n\\nI have had several bad experiences (we just kept giving it another chance for whatever reason). Here's the worst: I, along with a few friends, arrived there to have lunch on a work day. Eventually, the hostess returned to the front of th\u2026"
     },
     {
-      "id": "imdb_18109",
+      "id": "yelp_pos_0071",
+      "source": "yelp",
       "label": "positive",
-      "text": "I love cinema so what I'm about to confess embarrasses me deeply. I had given a thumbs down to \"Che, Parts 1 and 2\" without having seen the film. Terrible I know. But I felt into a trap perpetrated by...who? I don't really know but there has been a negative word of mouth that spread like wild fire and, no matter how smart I think I am, I\u2026"
+      "text": "Best bagels in Pittsburgh. It reminds me of the bagel shops I grew up with on Long Island. \\n\\nThe bagels are appropriately chewy, and they have got a great selection. I have had a bunch of different types (salt, everything, sesame) and they were all delicious. They also have a selection of desserts and other foods.\u2026"
     },
     {
-      "id": "imdb_08028",
+      "id": "yelp_neg_0859",
+      "source": "yelp",
       "label": "negative",
-      "text": "I am not sure who is writing these glowing reviews for this movie but trust me it STKINKS. I have seen hundreds of horror films and slasher flicks and this one is LAME it is only about 80min long and believe me that is all I could take. Plot is terrible, acting is even worse. And there is no development at all. Even the David Cocteau film\u2026"
+      "text": "I *used* to think Donatelli's was a great place--they are incredibly cheap, the premade foods like crab raviolis are delicious, and they have awesome chocolate covered pretzels and biscotti.\\nThen I saw one of the deli members drop meat on the floor, pick it up, and stick it right back in the case! Also, a whole tray of meatballs and sauc\u2026"
     },
     {
-      "id": "imdb_20861",
+      "id": "yelp_pos_1444",
+      "source": "yelp",
       "label": "positive",
-      "text": "In 1979, I was a boy of 12 years old, My parents had just got the home box office which was pretty new to our neighborhood. As a 12 year old boy, this was the first time I saw boobs on television. I will never forget the joy of those times. Racing vans, the total ass-wipe with the baddest van, the water bed, the smoking of herbs, the hot\u2026"
+      "text": "There are two locations, one just off Walnut Street in Shadyside and one on Craig Street in north Oakland. The hours are quite limited, but I like the French neighborhood cafe vibe. \\nThe crepes and coffee are really good, and they have a great selection of French tea. The place is quite hectic, however. As everyone said, wait in line to\u2026"
     },
     {
-      "id": "imdb_05589",
+      "id": "yelp_neg_0470",
+      "source": "yelp",
       "label": "negative",
-      "text": "This film is something like a sequel of \"White Zombie\", since it is made by the same man (Halperin) and features zombies. Halperin, the George A. Romero of his day, fails to deliver with this one, though. We have a man who can control the minds of people in Cambodia, and a search to destroy the source of his power so the zombies can be se\u2026"
+      "text": "Very rude and unprofessional guy! Not willing to work out anything with the customer. Very short on the phone. I called for some appliance repair... Called back after almost a week and flat out said he was booked for over a week. He did not even offer to make an appointment after his busy time. Would not recommend this company to anyone.\u2026"
     },
     {
-      "id": "imdb_16340",
+      "id": "yelp_pos_1278",
+      "source": "yelp",
       "label": "positive",
-      "text": "This isn't among Jimmy Stewart's best films--I'm quick to admit that. However, while some view his film as pure propaganda, I'm wondering what's so wrong with that? Yes, sure, like the TV show THE FBI, this is an obvious case of the Bureau doing some PR work to try to drum up support. But, as entertainment goes, it does a good job. Plus,\u2026"
+      "text": "First visit to Thai Cuisine (interesting name, no?) and first visit to Pittsburgh, so that should set up this review nicely. Context is, of course, that I expected very little from this town, yet I have been completely surprised. #1 - faux meat on a menu is a huge plus for me, I just love it, and I do not care to hear comments like \\\"\"if\u2026"
     },
     {
-      "id": "imdb_07737",
+      "id": "yelp_neg_1868",
+      "source": "yelp",
       "label": "negative",
-      "text": "This movie was the worst movie ever made on the planet, I like BARNEY more than this movie. The graphics suck, half the movie is animated, the deaths suck, and over all, I was ready to SUE the people that made this movie!PLEASE DO NOT WASTE HOURS OF YOUR LIFE WATCHING THIS MOVIE. The only good part was when the movie ******* ended! This m\u2026"
+      "text": "I often have lunch at the nearby Point Brugge Cafe, but I decided to give Pino's a try today for a change of pace. Bad idea. My lady friend and I started with a pair of appetizers: greens & beans and \\\"\"Italian frites.\\\"\" The latter, which the menu described as \\\"\"fresh cut, twice cooked, fresh herbs & roasted garlic,\\\"\" were basically ju\u2026"
+    },
+    {
+      "id": "yelp_pos_0952",
+      "source": "yelp",
+      "label": "positive",
+      "text": "This might be the lesser of all the evils in Champaign, in terms of bars.\\n\\n$2 wells on a Friday, no cover for 21+, friendly bartenders and door guys, a pretty large inside with the unique loft overlooking the whole place, I have to say I was pleasantly surprised.\\n\\nThe crowd here is mostly older than what you would get at Red Lion or K\u2026"
+    },
+    {
+      "id": "yelp_neg_0231",
+      "source": "yelp",
+      "label": "negative",
+      "text": "I have had a lot of bad experiences at this store. The employees have been rude so much that I just expect them to roll there eyes when I get deli meat. Lines are long, and there's always a crowd of people hanging out front begging for money, cigarettes, or trying to sell their food stamps. \\n\\nI have filed a complaint with corporate abou\u2026"
     }
   ],
   "qaExamples": [
@@ -183,27 +209,27 @@ const RESULTS = {
       "citations": [
         "imdb_01499",
         "imdb_16958",
-        "imdb_06268"
+        "imdb_00063"
       ],
       "abstained": false
     },
     {
-      "question": "How do reviewers describe the ending of the film?",
-      "answer": "tacked-on",
+      "question": "What do reviewers praise about the food?",
+      "answer": "[1].",
       "citations": [
-        "imdb_09466",
-        "imdb_17926",
-        "imdb_11026"
+        "imdb_23180",
+        "yelp_pos_0903",
+        "imdb_24735"
       ],
       "abstained": false
     },
     {
-      "question": "What do reviewers say about the music and soundtrack?",
-      "answer": "It's not worth the money.",
+      "question": "What complaints do reviewers make about the service?",
+      "answer": "They are rude and rude.",
       "citations": [
-        "imdb_17743",
-        "imdb_12987",
-        "imdb_09649"
+        "yelp_neg_1764",
+        "yelp_pos_0812",
+        "yelp_pos_1260"
       ],
       "abstained": false
     },
