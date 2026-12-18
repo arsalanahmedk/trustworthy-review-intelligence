@@ -237,6 +237,12 @@ h2{font-size:clamp(36px,4.6vw,56px);font-weight:850;letter-spacing:-.036em;line-
 @keyframes beam-spin{to{--beam:360deg}}
 .tool-inner{background:linear-gradient(170deg,#ffffff,#f7fcff);border-radius:28px;padding:34px}
 .tabs{position:relative;display:inline-flex;background:#e9f4fd;border:1px solid var(--line);border-radius:999px;padding:4px;margin-bottom:30px;max-width:100%}
+.api-status{display:inline-flex;align-items:center;gap:8px;margin:0 0 30px 14px;padding:9px 16px;border:1px solid var(--line);border-radius:999px;background:#f4faff;color:var(--muted);font-size:13px;font-weight:700;vertical-align:top}
+.api-status .dot{width:9px;height:9px;border-radius:50%;background:#f5a623;flex:none}
+.api-status.live{color:var(--cobalt)}
+.api-status.live .dot{background:#12b76a;box-shadow:0 0 0 4px rgba(18,183,106,.15)}
+.api-status.demo .dot{background:#98a9bd}
+@media (max-width:640px){.api-status{margin-left:0}}
 .tab-thumb{
   position:absolute;top:4px;left:4px;height:calc(100% - 8px);border-radius:999px;
   background:linear-gradient(92deg,#0047ab,#0090e8);
@@ -560,7 +566,7 @@ footer::before{content:"";position:absolute;inset:0 0 auto;height:3px;background
     <div class="sec-head reveal">
       <span class="eyebrow">01 — The tool</span>
       <h2>Don’t take our word for it. <span class="accent">Run it yourself.</span></h2>
-      <p>Three live demos, computed on this page: sentiment with the evidence highlighted, question answering that cites its sources — or refuses — and a privacy mask that strips personal data before anything is stored.</p>
+      <p>Three live demos connected to the trained backend: sentiment from the TF-IDF + Naive Bayes model with the evidence highlighted, question answering over the 6,399 training reviews that cites its sources — or refuses — and a privacy mask that strips personal data before anything is stored. If the backend is asleep, the same demos run in your browser instead.</p>
     </div>
 
     <div class="tool-shell reveal" style="--i:1">
@@ -571,6 +577,7 @@ footer::before{content:"";position:absolute;inset:0 0 auto;height:3px;background
           <button class="tab" role="tab" aria-selected="false" data-pane="pane-rag">Ask the reviews</button>
           <button class="tab" role="tab" aria-selected="false" data-pane="pane-priv">Privacy mask</button>
         </div>
+        <span class="api-status" id="apiStatus"><span class="dot"></span><span id="apiStatusText">Connecting to backend…</span></span>
 
         <!-- sentiment pane -->
         <div class="pane active" id="pane-sent">
@@ -1038,7 +1045,7 @@ if (typeof document !== "undefined"){
       meterFill = document.getElementById("meterFill"),
       confLine = document.getElementById("confLine"),
       evEl = document.getElementById("evidence");
-  function runSentiment(){
+  function runSentimentLocal(){
     var text = document.getElementById("sentInput").value;
     var r = analyseSentiment(text);
     var cls = r.verdict === "positive" ? "pos" : r.verdict === "negative" ? "neg" : "mid";
@@ -1062,10 +1069,9 @@ if (typeof document !== "undefined"){
       (flips ? ' · Dashed outline = flipped by negation (“not …”)' : "") + "</p>";
     evEl.hidden = false;
   }
-  document.getElementById("sentBtn").addEventListener("click", runSentiment);
 
   /* RAG UI */
-  function runRag(){
+  function runRagLocal(){
     var q = document.getElementById("ragInput").value;
     var r = askReviews(q, 3);
     var ans = document.getElementById("ragAnswer"),
@@ -1088,13 +1094,12 @@ if (typeof document !== "undefined"){
         esc(s.review.text) + "</p></div>";
     }).join("");
   }
-  document.getElementById("ragBtn").addEventListener("click", runRag);
   document.getElementById("ragInput").addEventListener("keydown", function(e){
     if (e.key === "Enter") runRag();
   });
 
   /* privacy UI */
-  function runPrivacy(){
+  function runPrivacyLocal(){
     var text = document.getElementById("privInput").value;
     var r = maskPrivate(text);
     document.getElementById("maskOut").innerHTML =
@@ -1104,7 +1109,6 @@ if (typeof document !== "undefined"){
       names.map(function(n){ return '<span class="count-pill"><b>' + r.counts[n] + "</b> " + n + " masked</span>"; }).join("") :
       '<span class="count-pill">No identifiers found</span>';
   }
-  document.getElementById("privBtn").addEventListener("click", runPrivacy);
 
   /* magic-card spotlight */
   document.querySelectorAll(".mcard").forEach(function(card){
@@ -1115,8 +1119,144 @@ if (typeof document !== "undefined"){
     });
   });
 
-  /* run defaults so the tool face is alive on arrival */
-  runSentiment(); runRag(); runPrivacy();
+  /* ---- live backend wiring (browser demo remains the fallback) ---- */
+  var API_BASE = "https://trustworthy-review-intelligence-api.onrender.com";
+  var apiLive = false;
+  var apiStatusEl = document.getElementById("apiStatus"),
+      apiStatusText = document.getElementById("apiStatusText");
+  function setApiStatus(state, text){
+    apiStatusEl.className = "api-status" + (state ? " " + state : "");
+    apiStatusText.textContent = text;
+  }
+  function apiFetch(path, payload, timeoutMs){
+    var ctrl = ("AbortController" in window) ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function(){ ctrl.abort(); }, timeoutMs) : null;
+    return fetch(API_BASE + path, {
+      method: payload ? "POST" : "GET",
+      headers: payload ? {"Content-Type": "application/json"} : undefined,
+      body: payload ? JSON.stringify(payload) : undefined,
+      signal: ctrl ? ctrl.signal : undefined
+    }).then(function(r){
+      if (timer) clearTimeout(timer);
+      if (!r.ok) throw new Error("api " + r.status);
+      return r.json();
+    }).catch(function(e){ if (timer) clearTimeout(timer); throw e; });
+  }
+  function busy(btnId, label){
+    var b = document.getElementById(btnId), old = b.textContent;
+    b.disabled = true; b.textContent = label;
+    return function(){ b.disabled = false; b.textContent = old; };
+  }
+
+  function renderSentimentApi(text, r){
+    var cls = r.label === "positive" ? "pos" : "neg";
+    verdictEl.textContent = r.label === "positive" ? "Positive" : "Negative";
+    verdictEl.className = "verdict " + cls;
+    confNum.textContent = Math.round(r.confidence);
+    meterFill.className = "meter-fill " + cls;
+    meterFill.style.width = Math.max(4, r.confidence) + "%";
+    confLine.textContent = "Confidence · live backend TF-IDF + Naive Bayes · " +
+      r.evidence.length + " evidence words";
+    var stems = r.evidence.map(function(e){ return e; });
+    var html = esc(text).replace(/[A-Za-z]+(?:'[A-Za-z]+)?/g, function(word){
+      var key = word.toLowerCase();
+      for (var i = 0; i < stems.length; i++){
+        var st = stems[i].word;
+        if (st.length >= 4 && (key.indexOf(st) === 0 || st.indexOf(key) === 0)){
+          var dir = stems[i].direction;
+          stems.splice(i, 1);
+          return '<span class="' + (dir === "positive" ? "w-pos" : "w-neg") + '">' + word + "</span>";
+        }
+      }
+      return word;
+    });
+    evEl.innerHTML = html + '<p class="ev-note">Green = pushes positive · Rose = pushes negative · ' +
+      'from the trained model on the backend</p>';
+    evEl.hidden = false;
+  }
+  function runSentiment(){
+    var text = document.getElementById("sentInput").value;
+    if (!apiLive){ runSentimentLocal(); return; }
+    var done = busy("sentBtn", "Analysing…");
+    apiFetch("/api/sentiment", {text: text}, 30000).then(function(r){
+      done(); renderSentimentApi(text, r);
+    }).catch(function(){
+      done(); apiLive = false;
+      setApiStatus("demo", "Backend unreachable — browser demo mode");
+      runSentimentLocal();
+    });
+  }
+
+  function renderRagApi(r){
+    var ans = document.getElementById("ragAnswer"),
+        label = document.getElementById("ragLabel"),
+        cites = document.getElementById("ragCites"),
+        ret = document.getElementById("ragRetrieved");
+    ans.textContent = r.answer;
+    ans.classList.toggle("abstain", r.abstained);
+    label.textContent = r.abstained ? "Abstained — insufficient evidence" :
+      "Answer — grounded in retrieved training reviews (live backend)";
+    label.style.color = r.abstained ? "var(--amber)" : "var(--cobalt)";
+    cites.innerHTML = r.abstained ? "" : r.retrieved.slice(0, 3).map(function(s){
+      return '<span class="cite">[' + s.id + "] " + s.source + "</span>";
+    }).join("");
+    ret.innerHTML = r.retrieved.map(function(s){
+      return '<div class="ret"><div class="ret-top"><span class="tag ' +
+        (s.label === "positive" ? "pos" : "neg") + '">' +
+        (s.label === "positive" ? "POS" : "NEG") + "</span><span>" + s.id +
+        " · " + s.source + '</span><span class="sim">match ' + Math.round(s.similarity * 100) +
+        '%<span class="sim-bar"><i style="transform:scaleX(' + Math.min(1, s.similarity) + ')"></i></span></span></div><p>' +
+        esc(s.excerpt) + "</p></div>";
+    }).join("");
+  }
+  function runRag(){
+    var q = document.getElementById("ragInput").value;
+    if (!apiLive){ runRagLocal(); return; }
+    var done = busy("ragBtn", "Asking…");
+    apiFetch("/api/ask", {question: q}, 30000).then(function(r){
+      done(); renderRagApi(r);
+    }).catch(function(){
+      done(); apiLive = false;
+      setApiStatus("demo", "Backend unreachable — browser demo mode");
+      runRagLocal();
+    });
+  }
+
+  function runPrivacy(){
+    var text = document.getElementById("privInput").value;
+    if (!apiLive){ runPrivacyLocal(); return; }
+    var done = busy("privBtn", "Masking…");
+    apiFetch("/api/privacy", {text: text}, 30000).then(function(r){
+      done();
+      document.getElementById("maskOut").innerHTML =
+        esc(r.masked).replace(/\[(EMAIL|URL|CARD|PHONE|HANDLE|CNIC)\]/g, '<span class="redact">[$1]</span>');
+      var names = Object.keys(r.counts);
+      document.getElementById("maskCounts").innerHTML = names.length ?
+        names.map(function(n){ return '<span class="count-pill"><b>' + r.counts[n] + "</b> " + n + " masked</span>"; }).join("") :
+        '<span class="count-pill">No identifiers found</span>';
+    }).catch(function(){
+      done(); apiLive = false;
+      setApiStatus("demo", "Backend unreachable — browser demo mode");
+      runPrivacyLocal();
+    });
+  }
+
+  document.getElementById("sentBtn").addEventListener("click", runSentiment);
+  document.getElementById("ragBtn").addEventListener("click", runRag);
+  document.getElementById("privBtn").addEventListener("click", runPrivacy);
+
+  /* run defaults locally so the tool face is alive on arrival, then
+     connect to the backend (free tier may need ~a minute to wake) */
+  runSentimentLocal(); runRagLocal(); runPrivacyLocal();
+  setApiStatus("", "Waking the backend…");
+  apiFetch("/api/health", null, 90000).then(function(){
+    apiLive = true;
+    setApiStatus("live", "Live backend connected — trained model");
+    runSentiment(); runRag(); runPrivacy();
+  }).catch(function(){
+    apiLive = false;
+    setApiStatus("demo", "Browser demo mode — backend asleep");
+  });
 })();
 }
 </script>
