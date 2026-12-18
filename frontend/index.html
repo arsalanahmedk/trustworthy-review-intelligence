@@ -932,10 +932,16 @@ function askReviews(question, k){
 /* ---- privacy masking ---- */
 var PRIVACY_RULES = [
   {name:"EMAIL", re:/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g},
+  {name:"EMAIL", re:/\b[\w]+(?:\s*(?:\[dot\]|\(dot\)|\bdot\b)\s*[\w]+|\.[\w]+)*\s*(?:\[at\]|\(at\)|\bat\b)\s*[\w]+(?:\s*(?:\[dot\]|\(dot\)|\bdot\b)\s*[\w]+|\.[\w]+)+\b/gi},
   {name:"URL",   re:/https?:\/\/[^\s]+|www\.[^\s]+/g},
-  {name:"CARD",  re:/\b\d(?:[ -]?\d){12,18}\b/g},
-  {name:"PHONE", re:/\+?\d[\d\s-]{8,}\d/g},
-  {name:"HANDLE",re:/@[A-Za-z0-9_]{2,}/g}
+  {name:"URL",   re:/\b[\w]+(?:\s+dot\s+[\w]+)*\s+dot\s+(?:com|pk|net|org|io|edu|gov|info|biz)\b(?:\s+slash\s+[\w]+(?:\s+slash\s+[\w]+)*)?/gi},
+  {name:"CNIC",  re:/\b\d{5}[ -]\d{7}[ -]\d\b/g},
+  {name:"CARD",  re:/\b(?:\d[ .-]?){13,16}\b/g},
+  {name:"PHONE", re:/\+\d{1,3}(?:[ -]\d{2,4}){3,5}\b/g},
+  {name:"PHONE", re:/(?:\+\d{1,3}[ -]?)?(?:\(?\d{3,4}\)?[ -]?)\d{3,4}[ -]?\d{4}\b/g},
+  {name:"PHONE", re:/\b(?:\d[\s-]{1,3}){9,12}\d\b/g},
+  {name:"PHONE", re:/\b(?:zero|oh|one|two|three|four|five|six|seven|eight|nine)(?:[\s,]+(?:zero|oh|one|two|three|four|five|six|seven|eight|nine)){6,}\b/gi},
+  {name:"HANDLE",re:/@\s*[A-Za-z][\w]{2,}(?:\s*\.\s*[\w]+)*/g}
 ];
 function maskPrivate(text){
   var counts = {}, out = text;
@@ -1103,7 +1109,7 @@ if (typeof document !== "undefined"){
     var text = document.getElementById("privInput").value;
     var r = maskPrivate(text);
     document.getElementById("maskOut").innerHTML =
-      esc(r.masked).replace(/\[(EMAIL|URL|CARD|PHONE|HANDLE)\]/g, '<span class="redact">[$1]</span>');
+      esc(r.masked).replace(/\[(EMAIL|URL|CARD|PHONE|HANDLE|CNIC)\]/g, '<span class="redact">[$1]</span>');
     var names = Object.keys(r.counts);
     document.getElementById("maskCounts").innerHTML = names.length ?
       names.map(function(n){ return '<span class="count-pill"><b>' + r.counts[n] + "</b> " + n + " masked</span>"; }).join("") :
