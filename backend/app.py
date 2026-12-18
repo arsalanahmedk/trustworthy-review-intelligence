@@ -78,20 +78,41 @@ def tfidf_vector(tokens):
 
 
 # --- privacy: pipeline regex patterns (src/tri.py PII_PATTERNS + HANDLE)
-# extended at the serving layer for obfuscated forms people actually use
-# to slip past filters: "name dot x at gmail dot com", "a[at]b[dot]pk",
-# numbers spelled out in words, digits spaced one by one, dotted cards,
-# spaced CNICs/handles, "site dot com slash page". ---
-_NUM_WORD = r"(?:zero|oh|one|two|three|four|five|six|seven|eight|nine)"
+# hardened at the serving layer against obfuscation: word-form emails and
+# numbers (English + Roman Urdu), spaced/dotted digits, unicode digits,
+# zero-width characters, hxxp links, mixed separators. A normalization
+# pass runs first so tricks like fullwidth/Arabic-Indic digits or
+# zero-width joiners cannot slip past the patterns. ---
+_NUM_WORD = (r"(?:zero|oh|one|two|three|four|five|six|seven|eight|nine"
+             r"|sifar|aik|ek|do|teen|char|chaar|paanch|panch|chhe|chhay"
+             r"|saat|aath|nau)")
+_DIGIT_MAP = {}
+for _i in range(10):
+    _DIGIT_MAP[chr(0xFF10 + _i)] = str(_i)   # fullwidth
+    _DIGIT_MAP[chr(0x660 + _i)] = str(_i)    # Arabic-Indic
+    _DIGIT_MAP[chr(0x6F0 + _i)] = str(_i)    # Extended Arabic-Indic (Urdu)
+_ZERO_WIDTH = dict.fromkeys(map(ord, "\u200b\u200c\u200d\ufeff\u00ad"), None)
+
+
+def _normalize(text):
+    text = text.translate(_ZERO_WIDTH)
+    return "".join(_DIGIT_MAP.get(c, c) for c in text)
+
+
 PII_PATTERNS = [
     ("EMAIL", re.compile(r"\b[\w.+-]+@[\w-]+\.[\w.]+\b")),
+    # spaced email, TLD-checked so "@ ahmed . raza" stays a handle
+    ("EMAIL", re.compile(
+        r"\b[\w.+-]+\s*@\s*[\w-]+\s*\.\s*"
+        r"(?:com|pk|net|org|io|edu|gov|info|biz|co|me)\b", re.IGNORECASE)),
     # obfuscated email: local (dot word)* at/[at]/(at) domain (dot tld)+
     ("EMAIL", re.compile(
         r"\b[\w]+(?:\s*(?:\[dot\]|\(dot\)|\bdot\b)\s*[\w]+|\.[\w]+)*\s*"
         r"(?:\[at\]|\(at\)|\bat\b)\s*"
         r"[\w]+(?:\s*(?:\[dot\]|\(dot\)|\bdot\b)\s*[\w]+|\.[\w]+)+\b",
         re.IGNORECASE)),
-    ("URL", re.compile(r"https?://\S+|www\.\S+")),
+    ("URL", re.compile(r"(?:https?|hxxps?)://\S+|www\.\S+", re.IGNORECASE)),
+    ("URL", re.compile(r"\b[\w-]+\[dot\][\w.-]+(?:/\S*)?", re.IGNORECASE)),
     # word-form URL: drive dot example dot com (slash page)?
     ("URL", re.compile(
         r"\b[\w]+(?:\s+dot\s+[\w]+)*\s+dot\s+"
@@ -99,15 +120,21 @@ PII_PATTERNS = [
         r"(?:\s+slash\s+[\w]+(?:\s+slash\s+[\w]+)*)?",
         re.IGNORECASE)),
     ("CNIC", re.compile(r"\b\d{5}[ -]\d{7}[ -]\d\b")),
-    ("CARD", re.compile(r"\b(?:\d[ .-]?){13,16}\b")),
-    # international grouped: +92-333-987-65-43
-    ("PHONE", re.compile(r"\+\d{1,3}(?:[ -]\d{2,4}){3,5}\b")),
-    ("PHONE", re.compile(r"(?:\+\d{1,3}[ -]?)?(?:\(?\d{3,4}\)?[ -]?)\d{3,4}[ -]?\d{4}\b")),
+    ("CARD", re.compile(r"\b\d(?:[ .-]?\d){12,15}\b")),
+    # international grouped: +92-333-987-65-43 / 0092 333 9876543
+    ("PHONE", re.compile(r"(?:\+|00)\d{1,3}(?:[ -]\d{2,4}){2,5}\b")),
+    ("PHONE", re.compile(
+        r"(?:\+\d{1,3}[ -]?)?\(?\d{3,4}\)?[ .-]?\d{3,4}[ .-]?\d{4}\b")),
+    ("PHONE", re.compile(r"\b\d{4}/\d{7}\b")),
     # digits spaced one by one: 0 3 2 1 - 5 5 5 - 7 7 8 8
     ("PHONE", re.compile(r"\b(?:\d[\s-]{1,3}){9,12}\d\b")),
-    # number spelled out in words (7+ words): zero three zero one ...
+    # number spelled out in words (7+ words, English or Roman Urdu),
+    # optionally mixed with single digits
     ("PHONE", re.compile(
         r"\b" + _NUM_WORD + r"(?:[\s,]+" + _NUM_WORD + r"){6,}\b",
+        re.IGNORECASE)),
+    ("PHONE", re.compile(
+        r"\b(?:" + _NUM_WORD + r"|\d)(?:[\s,]+(?:" + _NUM_WORD + r"|\d)){8,}\b",
         re.IGNORECASE)),
     # handle, possibly spaced/dotted: @ ahmed . raza . official
     ("HANDLE", re.compile(r"@\s*[A-Za-z][\w]{2,}(?:\s*\.\s*[\w]+)*")),
@@ -116,7 +143,7 @@ PII_PATTERNS = [
 
 def privacy_filter(text):
     counts = Counter()
-    out = text
+    out = _normalize(text)
     for tag, pat in PII_PATTERNS:
         out, k = pat.subn(f"[{tag}]", out)
         if k:
