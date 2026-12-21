@@ -290,29 +290,37 @@ def footer(s, n, dark=False):
 def glass_card(s, x, y, w, h, dark=False, radius=0.075, name=None):
     if dark:
         c = rect(s, x, y, w, h, WHITE, shape=MSO_SHAPE.ROUNDED_RECTANGLE,
-                 alpha=10, radius=radius, name=name)
-        set_grad_line(c, [(0, "7DD3FC", 85), (55000, "22D3EE", 45),
-                          (100000, "1D4ED8", 30)], w_pt=1.3)
-        _shadow(c, blur=140000, dist=50000, alpha=34000)
+                 alpha=18, radius=radius, name=name)
+        # visible glass: brighter diagonal sheen over the navy
+        set_grad_fill(c, [(0, "FFFFFF", 26), (45000, "BAE6FD", 16),
+                          (100000, "0EA5E9", 20)], ang=2700000)
+        set_grad_line(c, [(0, "A5F3FC", 100), (55000, "22D3EE", 80),
+                          (100000, "38BDF8", 55)], w_pt=2.0)
+        _shadow(c, blur=160000, dist=56000, alpha=42000)
         # inner top highlight
-        rect(s, x + 0.18, y + 0.07, w - 0.36, 0.035, WHITE,
-             shape=MSO_SHAPE.ROUNDED_RECTANGLE, radius=0.5, alpha=34)
+        rect(s, x + 0.18, y + 0.07, w - 0.36, 0.05, WHITE,
+             shape=MSO_SHAPE.ROUNDED_RECTANGLE, radius=0.5, alpha=55)
     else:
         c = rect(s, x, y, w, h, WHITE, shape=MSO_SHAPE.ROUNDED_RECTANGLE,
                  radius=radius, name=name)
-        set_grad_line(c, [(0, "BAE6FD", 100), (100000, "D7E5F7", 100)], w_pt=1.1)
-        _shadow(c, blur=100000, dist=38000, alpha=20000)
-        rect(s, x + 0.18, y + 0.07, w - 0.36, 0.03, AZURE,
-             shape=MSO_SHAPE.ROUNDED_RECTANGLE, radius=0.5, alpha=16)
+        # visible glass on light bg: icy gradient fill, not flat white
+        set_grad_fill(c, [(0, "FFFFFF", 96), (55000, "E0F2FE", 92),
+                          (100000, "BAE6FD", 88)], ang=2700000)
+        set_grad_line(c, [(0, "0EA5E9", 95), (55000, "38BDF8", 80),
+                          (100000, "1D4ED8", 65)], w_pt=1.9)
+        _shadow(c, blur=130000, dist=46000, alpha=30000)
+        rect(s, x + 0.18, y + 0.07, w - 0.36, 0.045, AZURE,
+             shape=MSO_SHAPE.ROUNDED_RECTANGLE, radius=0.5, alpha=42)
     anim_targets[-1].append(c.shape_id)
     return c
 
 
 def chip(s, x, y, w, label, big, name=None):
     c = rect(s, x, y, w, 1.08, WHITE, shape=MSO_SHAPE.ROUNDED_RECTANGLE,
-             alpha=13, radius=0.17, name=name)
-    set_grad_line(c, [(0, "7DD3FC", 90), (100000, "22D3EE", 40)], w_pt=1.2)
-    _glow(c, rad=70000, alpha=32000)
+             alpha=22, radius=0.17, name=name)
+    set_grad_fill(c, [(0, "FFFFFF", 28), (100000, "0EA5E9", 20)], ang=2700000)
+    set_grad_line(c, [(0, "A5F3FC", 100), (100000, "22D3EE", 70)], w_pt=1.8)
+    _glow(c, rad=70000, alpha=38000)
     anim_targets[-1].append(c.shape_id)
     # live dot
     dot = rect(s, x + w - 0.42, y + 0.2, 0.14, 0.14, CYAN, shape=MSO_SHAPE.OVAL)
@@ -588,10 +596,24 @@ models = [("Lexicon", 79.5), ("TF-IDF+NB", 84.5), ("BERT-mini", 85.3), ("LSTM", 
 for i, (name, v) in enumerate(models):
     x = 0.98 + i * 3.0
     best = (v == 85.5)
+    if best:
+        # highlight panel so the winning model reads at a glance
+        panel = rect(s, x - 0.16, 5.36, 2.88, 1.36, AZURE,
+                     shape=MSO_SHAPE.ROUNDED_RECTANGLE, alpha=14, radius=0.12)
+        set_grad_line(panel, [(0, "0EA5E9", 100), (100000, "1D4ED8", 85)],
+                      w_pt=2.0)
+        _glow(panel, rad=60000, alpha=30000)
+        anim_targets[-1].append(panel.shape_id)
+        pill = grad_rect(s, x + 1.62, 5.44, 1.02, 0.36,
+                         [(0, "1D4ED8", None), (100000, "0EA5E9", None)],
+                         ang=0, shape=MSO_SHAPE.ROUNDED_RECTANGLE, radius=0.5)
+        _glow(pill, rad=45000, alpha=45000)
+        anim_targets[-1].append(pill.shape_id)
+        text(s, x + 1.62, 5.49, 1.02, 0.3, "★ BEST", size=11.5, bold=True,
+             color=WHITE, align=PP_ALIGN.CENTER, anim=False)
     text(s, x, 5.48, 2.7, 0.4,
-         [[(name, {'bold': True, 'color': COBALT if best else INK}),
-           ("  ★ best" if best else "", {'color': AZURE, 'size': 13, 'bold': True})]],
-         size=15.5)
+         [[(name, {'bold': True, 'color': COBALT if best else INK})]],
+         size=17 if best else 15.5)
     rect(s, x, 5.94, 2.55, 0.3, RGBColor(0xE2, 0xEC, 0xFA),
          shape=MSO_SHAPE.ROUNDED_RECTANGLE, radius=0.5)
     fg = grad_rect(s, x, 5.94, 2.55 * v / 100, 0.3,
@@ -603,7 +625,7 @@ for i, (name, v) in enumerate(models):
     anim_targets[-1].append(fg.shape_id)
     rect(s, x + 0.08, 5.98, 2.55 * v / 100 - 0.16, 0.09, WHITE,
          shape=MSO_SHAPE.ROUNDED_RECTANGLE, radius=0.5, alpha=30)
-    text(s, x, 6.3, 2.7, 0.4, f"{v}%", size=17, bold=True,
+    text(s, x, 6.28, 2.7, 0.4, f"{v}%", size=21 if best else 17, bold=True,
          color=COBALT if best else MUTE)
 text(s, 9.2, 0.52, 3.55, 0.4, "TEST ACCURACY · n=400", size=12, bold=True,
      color=AZURE, align=PP_ALIGN.RIGHT)
@@ -622,8 +644,18 @@ for i, (big, d, nm) in enumerate(stats):
     back = rect(s, x + 0.14, 2.66, 3.85, 3.05, AZURE,
                 shape=MSO_SHAPE.ROUNDED_RECTANGLE, alpha=14, radius=0.075)
     glass_card(s, x, 2.52, 3.85, 3.05, dark=True, name=nm)
-    dot = rect(s, x + 3.28, 2.82, 0.15, 0.15, CYAN, shape=MSO_SHAPE.OVAL)
-    _glow(dot, rad=55000, alpha=65000)
+    if i == 0:
+        # winning classifier gets a clear badge instead of the plain dot
+        pill = grad_rect(s, x + 2.42, 2.72, 1.18, 0.4,
+                         [(0, "1D4ED8", None), (100000, "22D3EE", None)],
+                         ang=0, shape=MSO_SHAPE.ROUNDED_RECTANGLE, radius=0.5)
+        _glow(pill, rad=50000, alpha=50000)
+        anim_targets[-1].append(pill.shape_id)
+        text(s, x + 2.42, 2.78, 1.18, 0.32, "★ BEST", size=12, bold=True,
+             color=WHITE, align=PP_ALIGN.CENTER, anim=False)
+    else:
+        dot = rect(s, x + 3.28, 2.82, 0.15, 0.15, CYAN, shape=MSO_SHAPE.OVAL)
+        _glow(dot, rad=55000, alpha=65000)
     text(s, x + 0.38, 3.0, 3.3, 1.25, [[(big, {'grad': GRAD_TXT})]],
          size=62, bold=True, font=DISPLAY)
     grad_rect(s, x + 0.42, 4.28, 0.85, 0.07,
@@ -710,16 +742,19 @@ footer(s, 11, dark=True)
 # 12 Conclusion
 s = slide(); dark_bg(s, 0)
 kicker(s, "Conclusion", dark=True)
-text(s, 0.6, 0.98, 12.1, 1.7,
+text(s, 0.6, 0.92, 12.1, 1.85,
      [[("Trust is a ", {}), ("measurement,", {'grad': GRAD_TXT})],
       [("not a claim.", {})]],
-     size=50, bold=True, font=DISPLAY, leading=1.06)
+     size=56, bold=True, font=DISPLAY, leading=1.04)
+grad_rect(s, 0.62, 2.82, 1.25, 0.09,
+          [(0, "1D4ED8", None), (100000, "22D3EE", None)], ang=0,
+          shape=MSO_SHAPE.ROUNDED_RECTANGLE, radius=0.5)
 takes = ["4,000 real app reviews, cleaned and balanced",
          "LSTM 85.5% best — every model honestly compared",
          "Cited answers, abstention, privacy, bias — all tested"]
 for i, t in enumerate(takes):
-    y = 3.42 + i * 0.88
-    glass_card(s, 0.6, y, 9.6, 0.72, dark=True, radius=0.18)
+    y = 3.22 + i * 0.92
+    glass_card(s, 0.6, y, 11.05, 0.76, dark=True, radius=0.18)
     disc = grad_rect(s, 0.88, y + 0.16, 0.4, 0.4,
                      [(0, "1D4ED8", None), (100000, "22D3EE", None)], ang=2700000,
                      shape=MSO_SHAPE.OVAL)
@@ -728,10 +763,10 @@ for i, t in enumerate(takes):
          shape=MSO_SHAPE.ROUNDED_RECTANGLE, radius=0.5, rot=45)
     rect(s, 1.06, y + 0.28, 0.22, 0.055, WHITE,
          shape=MSO_SHAPE.ROUNDED_RECTANGLE, radius=0.5, rot=-50)
-    text(s, 1.55, y + 0.17, 8.5, 0.5, t, size=19.5, color=WHITE)
-text(s, 0.6, 6.28, 12.1, 0.6,
+    text(s, 1.55, y + 0.19, 9.8, 0.5, t, size=20, color=WHITE)
+text(s, 0.6, 6.24, 12.1, 0.6,
      [[("Thank you — ", {'bold': True}), ("questions welcome.", {'color': MUTE_D})]],
-     size=23, color=WHITE)
+     size=25, color=WHITE)
 footer(s, 12, dark=True)
 
 # 13 Credits
