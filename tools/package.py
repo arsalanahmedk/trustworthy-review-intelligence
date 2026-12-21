@@ -57,6 +57,8 @@ with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as z:
         dirnames[:] = [d for d in dirnames if d not in EXCLUDE_DIRS
                        and not d.startswith("frontend-preview")]
         for fn in filenames:
+            if fn in ("slides-old-backup.pptx",) or fn.endswith(".bak"):
+                continue
             if fn.endswith((".pyc", ".csv")) and "reviews_cache" in fn:
                 continue
             full = os.path.join(dirpath, fn)
