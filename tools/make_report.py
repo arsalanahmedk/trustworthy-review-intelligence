@@ -25,6 +25,24 @@ from reportlab.platypus.tableofcontents import TableOfContents
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
+# Body/headings in Noto Serif + Noto Sans (deliberately different from the
+# Times New Roman + Arial of the reference report format).
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.ttfonts import TTFont
+_FONT_DIR = "/usr/share/fonts/truetype/noto"
+for _name, _file in [("NotoSerif", "NotoSerif-Regular.ttf"),
+                     ("NotoSerif-Bold", "NotoSerif-Bold.ttf"),
+                     ("NotoSerif-Italic", "NotoSerif-Italic.ttf"),
+                     ("NotoSerif-BoldItalic", "NotoSerif-BoldItalic.ttf"),
+                     ("NotoSans", "NotoSans-Regular.ttf"),
+                     ("NotoSans-Bold", "NotoSans-Bold.ttf"),
+                     ("NotoSans-Italic", "NotoSans-Italic.ttf")]:
+    pdfmetrics.registerFont(TTFont(_name, os.path.join(_FONT_DIR, _file)))
+pdfmetrics.registerFontFamily("NotoSerif", normal="NotoSerif", bold="NotoSerif-Bold",
+                              italic="NotoSerif-Italic", boldItalic="NotoSerif-BoldItalic")
+pdfmetrics.registerFontFamily("NotoSans", normal="NotoSans", bold="NotoSans-Bold",
+                              italic="NotoSans-Italic", boldItalic="NotoSans-Bold")
+
 
 def _load(name, default):
     path = os.path.join(ROOT, "outputs", name)
@@ -60,40 +78,40 @@ INK = colors.HexColor("#1A1A2E")
 ACCENT = colors.HexColor("#1D4ED8")
 GREY = colors.HexColor("#555555")
 S = {
-    "title": ParagraphStyle("title", parent=ss["Title"], fontName="Times-Bold",
+    "title": ParagraphStyle("title", parent=ss["Title"], fontName="NotoSerif-Bold",
                             fontSize=26, leading=32, textColor=INK),
-    "subtitle": ParagraphStyle("subtitle", parent=ss["Normal"], fontName="Times-Italic",
+    "subtitle": ParagraphStyle("subtitle", parent=ss["Normal"], fontName="NotoSerif-Italic",
                                fontSize=13, leading=18, alignment=TA_CENTER,
                                textColor=GREY),
-    "centre": ParagraphStyle("centre", parent=ss["Normal"], fontName="Times-Roman",
+    "centre": ParagraphStyle("centre", parent=ss["Normal"], fontName="NotoSerif",
                              fontSize=12, leading=17, alignment=TA_CENTER),
-    "centre_b": ParagraphStyle("centre_b", parent=ss["Normal"], fontName="Times-Bold",
+    "centre_b": ParagraphStyle("centre_b", parent=ss["Normal"], fontName="NotoSerif-Bold",
                                fontSize=12.5, leading=17, alignment=TA_CENTER),
-    "h1": ParagraphStyle("h1", parent=ss["Heading1"], fontName="Helvetica-Bold",
+    "h1": ParagraphStyle("h1", parent=ss["Heading1"], fontName="NotoSans-Bold",
                          fontSize=15, leading=19, textColor=INK,
                          spaceBefore=18, spaceAfter=8, keepWithNext=1),
-    "h2": ParagraphStyle("h2", parent=ss["Heading2"], fontName="Helvetica-Bold",
+    "h2": ParagraphStyle("h2", parent=ss["Heading2"], fontName="NotoSans-Bold",
                          fontSize=12.5, leading=16, textColor=ACCENT,
                          spaceBefore=13, spaceAfter=6, keepWithNext=1),
-    "body": ParagraphStyle("body", parent=ss["Normal"], fontName="Times-Roman",
-                           fontSize=11, leading=15.5, alignment=TA_JUSTIFY,
+    "body": ParagraphStyle("body", parent=ss["Normal"], fontName="NotoSerif",
+                           fontSize=10.5, leading=15.5, alignment=TA_JUSTIFY,
                            spaceAfter=7),
-    "cell": ParagraphStyle("cell", parent=ss["Normal"], fontName="Helvetica",
+    "cell": ParagraphStyle("cell", parent=ss["Normal"], fontName="NotoSans",
                            fontSize=8.8, leading=11.5),
-    "cell_h": ParagraphStyle("cell_h", parent=ss["Normal"], fontName="Helvetica-Bold",
+    "cell_h": ParagraphStyle("cell_h", parent=ss["Normal"], fontName="NotoSans-Bold",
                              fontSize=8.8, leading=11.5, textColor=colors.white),
-    "tabcap": ParagraphStyle("tabcap", parent=ss["Normal"], fontName="Helvetica-Oblique",
+    "tabcap": ParagraphStyle("tabcap", parent=ss["Normal"], fontName="NotoSans-Italic",
                              fontSize=9, leading=12, alignment=TA_CENTER,
                              textColor=GREY, spaceBefore=10, spaceAfter=4,
                              keepWithNext=1),
-    "figcap": ParagraphStyle("figcap", parent=ss["Normal"], fontName="Helvetica-Oblique",
+    "figcap": ParagraphStyle("figcap", parent=ss["Normal"], fontName="NotoSans-Italic",
                              fontSize=9, leading=12, alignment=TA_CENTER,
                              textColor=GREY, spaceBefore=4, spaceAfter=10),
-    "toc1": ParagraphStyle("toc1", parent=ss["Normal"], fontName="Helvetica-Bold",
+    "toc1": ParagraphStyle("toc1", parent=ss["Normal"], fontName="NotoSans-Bold",
                            fontSize=10.5, leading=16, leftIndent=0),
-    "toc2": ParagraphStyle("toc2", parent=ss["Normal"], fontName="Helvetica",
+    "toc2": ParagraphStyle("toc2", parent=ss["Normal"], fontName="NotoSans",
                            fontSize=10, leading=14, leftIndent=14),
-    "tocx": ParagraphStyle("tocx", parent=ss["Normal"], fontName="Helvetica",
+    "tocx": ParagraphStyle("tocx", parent=ss["Normal"], fontName="NotoSans",
                            fontSize=10, leading=15, leftIndent=0),
 }
 
@@ -190,7 +208,7 @@ class ReportDoc(BaseDocTemplate):
 
 def _header_footer(canvas, doc):
     canvas.saveState()
-    canvas.setFont("Helvetica", 8.5)
+    canvas.setFont("NotoSans", 8.5)
     canvas.setFillColor(GREY)
     canvas.drawString(2 * cm, A4[1] - 1.3 * cm,
                       "Trustworthy Review Intelligence | COMP-441")
@@ -222,9 +240,9 @@ story += [
     Spacer(1, 1.6 * cm),
     P("Submitted by", "centre_b"),
     Spacer(1, 0.3 * cm),
-    P("Arsalan Ahmed Khan ([fill ID])", "centre"),
-    P("[Member 2 name] ([fill ID])", "centre"),
-    P("[Member 3 name] ([fill ID])", "centre"),
+    P("Arsalan Ahmed Khan (B23F0001AI019)", "centre"),
+    P("Mian Umar (B23F0001AI041)", "centre"),
+    P("Asfandyar Anait (____________)", "centre"),
     Spacer(1, 0.5 * cm),
     P("BS Artificial Intelligence, 7th Semester", "centre"),
     Spacer(1, 1.4 * cm),
@@ -1104,15 +1122,17 @@ for fw in [
 
 # ------------------------------------------------------- 9 contribution table
 h1("9 Contribution Table")
-add_table("Contribution table — replace placeholders with real names before submission; "
-          "every member must be able to explain any component in the viva.",
+add_table("Contribution table — every member must be able to explain any "
+          "component in the viva.",
           [["Component", "Implemented by", "Evaluated / written by"],
-           ["Data, preprocessing, lexicon, TF-IDF+NB", "[Member 1]", "[Member 1]"],
-           ["Word2Vec, BiLSTM, transformer fine-tuning", "[Member 2]", "[Member 2]"],
-           ["RAG retrievers + generator, privacy filter", "[Member 3]", "[Member 3]"],
-           ["Evaluation, bias probe, error analysis", "[Member 1/2]", "[Member 2/3]"],
-           ["Frontend demo, report, slides", "[Member 3]", "[All members]"]],
+           ["Data, preprocessing, lexicon, TF-IDF+NB", "Arsalan Ahmed Khan", "Arsalan Ahmed Khan"],
+           ["Word2Vec, BiLSTM, transformer fine-tuning", "Mian Umar", "Mian Umar"],
+           ["RAG retrievers + generator, privacy filter", "Asfandyar Anait", "Asfandyar Anait"],
+           ["Evaluation, bias probe, error analysis", "Arsalan Ahmed Khan / Mian Umar", "Mian Umar / Asfandyar Anait"],
+           ["Frontend demo, report, slides", "Asfandyar Anait", "All members"]],
           widths=[7 * cm, 4.5 * cm, 5 * cm])
+body("Overall share of work: Arsalan Ahmed Khan (B23F0001AI019) 40%, "
+     "Mian Umar (B23F0001AI041) 30%, Asfandyar Anait (____________) 30%.")
 
 # ------------------------------------------- 10 references & acknowledgements
 h1("10 References and Acknowledgements")

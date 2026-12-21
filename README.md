@@ -6,6 +6,9 @@ Play mobile app reviews, audited for accuracy, bias, privacy and
 faithfulness.
 Instructor: Dr. Arslan Ali Raza · Fall 2026 (BSAI / BSCS)
 
+Group (BS Artificial Intelligence, 7th Semester): Arsalan Ahmed Khan
+(B23F0001AI019), Mian Umar (B23F0001AI041), Asfandyar Anait (____________).
+
 **Live demo:** https://arsalanahmedk.github.io/trustworthy-review-intelligence/
 
 ## What it does
