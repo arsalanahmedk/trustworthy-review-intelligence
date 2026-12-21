@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Trustworthy Review Intelligence — sentiment + retrieval, audited</title>
-<meta name="description" content="Sentiment analysis and retrieval-augmented question answering over 7,999 IMDb + Yelp reviews. Evidence shown, private data masked, bias probed, honest abstention.">
+<meta name="description" content="Sentiment analysis and retrieval-augmented question answering over 4,000 balanced Google Play mobile app reviews from 395 apps. Evidence shown, private data masked, bias probed, honest abstention.">
 <style>
 /* ============ tokens: ONE blue family, cobalt -> azure -> cyan ============ */
 :root{
@@ -121,7 +121,7 @@ section{padding:118px 0}
 }
 .hero .wrap{position:relative;z-index:1}
 .hero-badge{
-  display:inline-flex;align-items:center;gap:9px;font-size:13px;font-weight:700;color:var(--deep);
+  display:inline-flex;align-items:center;justify-content:center;text-align:center;gap:9px;font-size:13px;font-weight:700;color:var(--deep);
   padding:8px 17px;border-radius:999px;background:rgba(255,255,255,.82);
   border:1px solid transparent;
   background-image:linear-gradient(rgba(255,255,255,.9),rgba(255,255,255,.9)),linear-gradient(92deg,#7cc2f5,#00b4e6,#7cc2f5);
@@ -336,8 +336,8 @@ textarea:focus,input[type="text"]:focus{outline:none;border-color:var(--sky);box
 .tile-num .unit{font-size:24px}
 .split-bar{display:flex;height:44px;border-radius:13px;overflow:hidden;margin:6px 0 13px;font-size:13px;font-weight:800;color:#fff}
 .split-bar .seg{display:grid;place-items:center}
-.seg.imdb{flex:3999;background:linear-gradient(92deg,#003a8c,#0047ab)}
-.seg.yelp{flex:4000;background:linear-gradient(92deg,#0090e8,#00b4e6)}
+.seg.pos-seg{flex:1;background:linear-gradient(92deg,#003a8c,#0047ab)}
+.seg.neg-seg{flex:1;background:linear-gradient(92deg,#0090e8,#00b4e6)}
 .split-legend{display:flex;gap:10px;margin-bottom:15px}
 .split-legend span{flex:1;text-align:center;font-family:ui-monospace,Menlo,monospace;font-size:10.5px;letter-spacing:.14em;color:var(--faint);background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:8px 0}
 .split-legend b{color:var(--cobalt)}
@@ -399,6 +399,63 @@ footer::before{content:"";position:absolute;inset:0 0 auto;height:3px;background
 .shot *, .shot *::before, .shot *::after{animation:none !important;transition:none !important}
 .shot .marquee-track{transform:none}
 
+
+/* ============ 3D / animation upgrade layer (scrolltide / Magic UI inspired, same aurora) ============ */
+.scroll-progress{position:fixed;top:0;left:0;right:0;height:3px;z-index:100;pointer-events:none;
+  background:linear-gradient(90deg,#003a8c,#0047ab 30%,#0090e8 70%,#00b4e6);
+  transform:scaleX(0);transform-origin:0 50%;will-change:transform}
+.nav-in{transition:box-shadow .35s var(--ease),background .35s var(--ease)}
+.nav.scrolled .nav-in{background:rgba(255,255,255,.94);
+  box-shadow:0 4px 10px rgba(0,58,140,.08),0 26px 54px -16px rgba(0,71,171,.34)}
+#auroraCanvas{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;opacity:.9}
+.orbit{position:absolute;z-index:2;pointer-events:none;will-change:transform}
+.orbit-in{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:999px;
+  font-size:12.5px;font-weight:650;color:var(--muted);white-space:nowrap;
+  background:rgba(255,255,255,.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border:1px solid rgba(190,220,248,.95);box-shadow:var(--shadow-md);
+  animation:floaty 6.5s ease-in-out infinite alternate}
+.orbit-in b{font-size:15px;font-weight:850;letter-spacing:-.02em;
+  background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.orbit.o1{left:2.2%;top:215px}
+.orbit.o2{right:2.2%;top:330px}
+.orbit.o2 .orbit-in{animation-duration:7.5s;animation-direction:alternate-reverse}
+.orbit.o3{left:4.5%;top:440px}
+.orbit.o3 .orbit-in{animation-duration:8s}
+@media (max-width:1180px){.orbit{display:none}}
+.reveal-left{transform:translateX(-46px)}
+.reveal-right{transform:translateX(46px)}
+.reveal-scale{transform:translateY(20px) scale(.945)}
+.reveal.in{transform:none}
+.tilt{transform-style:preserve-3d;will-change:transform}
+.tile::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;z-index:1;
+  transition:opacity .35s var(--ease);
+  background:radial-gradient(460px circle at var(--gx,50%) var(--gy,50%),rgba(255,255,255,.38),rgba(0,180,230,.10) 45%,transparent 68%)}
+.tile:hover::before{opacity:1}
+.dash::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;z-index:2;
+  transition:opacity .35s var(--ease);
+  background:radial-gradient(560px circle at var(--gx,50%) var(--gy,50%),rgba(255,255,255,.5),rgba(0,180,230,.08) 45%,transparent 68%)}
+.dash:hover::after{opacity:1}
+.kpi,.panel-card{transition:transform .3s var(--ease),box-shadow .3s var(--ease)}
+.kpi:hover,.panel-card:hover{transform:translateY(-3px);box-shadow:var(--shadow-md)}
+.feed-row{transition:transform .25s var(--ease)}
+.feed-row:hover{transform:translateX(4px)}
+.side-item{transition:transform .25s var(--ease),color .25s var(--ease)}
+.side-item:hover{transform:translateX(3px);color:var(--cobalt)}
+.side-item.active:hover{color:#fff}
+.step-num,.guard-icon{transition:transform .35s var(--spring)}
+.step:hover .step-num{transform:rotate(-6deg) scale(1.07)}
+.mcard:hover .guard-icon{transform:translateY(-3px) rotate(-5deg)}
+.logo-mark{transition:transform .35s var(--spring)}
+.logo:hover .logo-mark{transform:rotate(-6deg) scale(1.06)}
+.result-panel.pop{animation:result-pop .5s var(--spring)}
+@keyframes result-pop{0%{transform:scale(.982) translateY(5px)}55%{transform:scale(1.006)}100%{transform:none}}
+.tab{transition:color .25s var(--ease),transform .2s var(--spring)}
+.tab:active{transform:scale(.96)}
+footer::before{transform:scaleX(0);transform-origin:0 50%;transition:transform 1.2s var(--ease)}
+footer.in::before{transform:scaleX(1)}
+.shot footer::before{transform:scaleX(1)}
+.shot .scroll-progress{display:none}
+
 /* ============ responsive ============ */
 @media (max-width:1080px){
   .float-chip.fc1{left:-8px}.float-chip.fc2{right:-8px}
@@ -436,12 +493,15 @@ footer::before{content:"";position:absolute;inset:0 0 auto;height:3px;background
   html{scroll-behavior:auto}
   *,*::before,*::after{animation:none !important;transition:none !important}
   .reveal{opacity:1;transform:none;filter:none}
+  footer::before{transform:scaleX(1)}
+  .scroll-progress{display:none}
   .marquee-track{transform:none}
   .bar-fill{width:calc(var(--w)*100%)}
 }
 </style>
 </head>
 <body>
+<div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
 
 <!-- ================= NAV ================= -->
 <header class="nav">
@@ -465,25 +525,29 @@ footer::before{content:"";position:absolute;inset:0 0 auto;height:3px;background
 <main id="top">
 <!-- ================= HERO ================= -->
 <div class="hero">
+  <canvas id="auroraCanvas" aria-hidden="true"></canvas>
   <div class="aurora" aria-hidden="true">
     <div class="pool p1"></div><div class="pool p2"></div><div class="pool p3"></div><div class="pool p4"></div>
   </div>
   <div class="hero-grid" aria-hidden="true"></div>
+  <div class="orbit o1" data-depth="14" aria-hidden="true"><span class="orbit-in"><b>85.5%</b> LSTM + Word2Vec</span></div>
+  <div class="orbit o2" data-depth="-20" aria-hidden="true"><span class="orbit-in"><b>hit@5 0.60</b> TF-IDF retrieval</span></div>
+  <div class="orbit o3" data-depth="10" aria-hidden="true"><span class="orbit-in"><b>395</b> Google Play apps</span></div>
   <div class="wrap">
-    <span class="hero-badge reveal"><span class="dot"></span>IMDb movies + Yelp businesses · 7,999 real reviews</span>
+    <span class="hero-badge reveal"><span class="dot"></span>Google Play app reviews · 395 apps · 4,000 balanced reviews</span>
     <h1 class="reveal" style="--i:1">Review sentiment you can <span class="accent">actually trust.</span></h1>
-    <p class="hero-sub reveal" style="--i:2">A sentiment analyser and question-answering system built over <b>7,999 cleaned reviews</b> that shows its evidence, masks private data, probes its own bias — and says <b>“I don’t know”</b> when the evidence is too weak.</p>
+    <p class="hero-sub reveal" style="--i:2">A sentiment analyser and question-answering system built over <b>4,000 balanced mobile app reviews</b> from 395 Google Play apps that shows its evidence, masks private data, probes its own bias — and says <b>“I don’t know”</b> when the evidence is too weak.</p>
     <div class="hero-ctas reveal" style="--i:3">
       <a class="btn btn-primary" href="#tool">Analyse a review <span class="arr">→</span></a>
       <a class="btn btn-ghost" href="#results">See the results</a>
     </div>
-    <p class="hero-note reveal" style="--i:4">Runs entirely in your browser · No text leaves this page</p>
+    <p class="hero-note reveal" style="--i:4">Live backend + browser fallback · Evidence on every verdict</p>
 
     <!-- floating glass dashboard -->
-    <div class="dash-zone reveal" style="--i:5">
+    <div class="dash-zone reveal reveal-scale" style="--i:5">
       <div class="float-chip fc1" aria-hidden="true"><span class="fc-num">19/20</span><span>identifiers masked<small>privacy filter, planted test</small></span></div>
       <div class="float-chip fc2" aria-hidden="true"><span class="fc-num">5/5</span><span>unanswerable refused<small>honest abstention</small></span></div>
-      <div class="dash" id="dashCard" role="img" aria-label="Dashboard: 7,999 reviews, 86.88 percent best test accuracy, model comparison bars and recent verdicts">
+      <div class="dash" id="dashCard" role="img" aria-label="Dashboard: 4,000 mobile app reviews, 85.5 percent best test accuracy, model comparison bars and recent verdicts">
         <div class="dash-chrome">
           <span class="chrome-dots"><i></i><i></i><i></i></span>
           <span class="chrome-url">
@@ -499,7 +563,7 @@ footer::before{content:"";position:absolute;inset:0 0 auto;height:3px;background
             <div class="side-item"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>Retrieval QA</div>
             <div class="side-item"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6l7-3z"/><path d="m9 12 2 2 4-4"/></svg>Privacy guard</div>
             <div class="side-item"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>Results</div>
-            <div class="side-foot">Corpus<br><b>IMDb 3,999 · Yelp 4,000</b><br>Split 80:10:10 · seed 42</div>
+            <div class="side-foot">Corpus<br><b>Google Play · 395 apps</b><br>Train 3,200 · Val 400 · Test 400</div>
           </aside>
           <div class="dash-main">
             <div class="dash-head">
@@ -512,41 +576,41 @@ footer::before{content:"";position:absolute;inset:0 0 auto;height:3px;background
             <div class="kpi-row">
               <div class="kpi">
                 <div class="k-label">Cleaned reviews</div>
-                <div class="k-value"><span data-ticker="7999">0</span></div>
-                <div class="k-sub">Balanced positive / negative</div>
+                <div class="k-value"><span data-ticker="4000">0</span></div>
+                <div class="k-sub">2,000 positive · 2,000 negative</div>
               </div>
               <div class="kpi">
                 <div class="k-label">Best test accuracy</div>
-                <div class="k-value"><span data-ticker="86.88" data-decimals="2">0</span><span class="unit">%</span></div>
-                <div class="k-sub">TF-IDF + Naive Bayes, combined</div>
+                <div class="k-value"><span data-ticker="85.5" data-decimals="1">0</span><span class="unit">%</span></div>
+                <div class="k-sub">LSTM + Word2Vec, held-out test</div>
               </div>
               <div class="kpi">
-                <div class="k-label">Yelp slice</div>
-                <div class="k-value"><span data-ticker="90.75" data-decimals="2">0</span><span class="unit">%</span></div>
-                <div class="k-sub">NB accuracy on Yelp test reviews</div>
+                <div class="k-label">Apps covered</div>
+                <div class="k-value"><span data-ticker="395">0</span></div>
+                <div class="k-sub">Google Play · AppReviews corpus</div>
               </div>
               <div class="kpi">
-                <div class="k-label">Domains</div>
-                <div class="k-value">2</div>
-                <div class="k-sub">Movies + local businesses</div>
+                <div class="k-label">Training reviews</div>
+                <div class="k-value"><span data-ticker="3200">0</span></div>
+                <div class="k-sub">400 validation · 400 test</div>
               </div>
             </div>
             <div class="dash-grid">
               <div class="panel-card">
                 <h4>Model comparison</h4>
-                <div class="p-sub">Test accuracy, combined corpus</div>
-                <div class="bar-row"><span class="b-name">TF-IDF + NB</span><span class="bar-track"><span class="bar-fill" style="--w:.8688;display:block;height:100%"></span></span><span class="b-val">86.88%</span></div>
-                <div class="bar-row"><span class="b-name">LSTM + W2V</span><span class="bar-track"><span class="bar-fill grey" style="--w:.8212;display:block;height:100%"></span></span><span class="b-val">82.12%</span></div>
-                <div class="bar-row"><span class="b-name">BERT-mini</span><span class="bar-track"><span class="bar-fill grey" style="--w:.7838;display:block;height:100%"></span></span><span class="b-val">78.38%</span></div>
-                <div class="bar-row"><span class="b-name">Lexicon</span><span class="bar-track"><span class="bar-fill grey" style="--w:.755;display:block;height:100%"></span></span><span class="b-val">75.5%</span></div>
+                <div class="p-sub">Test accuracy, 400 held-out app reviews</div>
+                <div class="bar-row"><span class="b-name">LSTM + W2V</span><span class="bar-track"><span class="bar-fill" style="--w:.855;display:block;height:100%"></span></span><span class="b-val">85.5%</span></div>
+                <div class="bar-row"><span class="b-name">BERT-mini</span><span class="bar-track"><span class="bar-fill grey" style="--w:.853;display:block;height:100%"></span></span><span class="b-val">85.3%</span></div>
+                <div class="bar-row"><span class="b-name">TF-IDF + NB</span><span class="bar-track"><span class="bar-fill grey" style="--w:.845;display:block;height:100%"></span></span><span class="b-val">84.5%</span></div>
+                <div class="bar-row"><span class="b-name">Lexicon</span><span class="bar-track"><span class="bar-fill grey" style="--w:.795;display:block;height:100%"></span></span><span class="b-val">79.5%</span></div>
               </div>
               <div class="panel-card">
                 <h4>Recent verdicts</h4>
                 <div class="p-sub">Every verdict cites its evidence</div>
-                <div class="feed-row"><span class="tag pos">POS</span><span class="f-text">“delicious, fresh, generous”</span><span class="f-src">Yelp</span></div>
-                <div class="feed-row"><span class="tag neg">NEG</span><span class="f-text">“wooden acting, dull plot”</span><span class="f-src">IMDb</span></div>
-                <div class="feed-row"><span class="tag pos">POS</span><span class="f-text">“gripping from the first scene”</span><span class="f-src">IMDb</span></div>
-                <div class="feed-row"><span class="tag neg">NEG</span><span class="f-text">“cold food, rude waiter”</span><span class="f-src">Yelp</span></div>
+                <div class="feed-row"><span class="tag pos">POS</span><span class="f-text">“smooth and easy to use”</span><span class="f-src">Google Play</span></div>
+                <div class="feed-row"><span class="tag neg">NEG</span><span class="f-text">“crashes after every update”</span><span class="f-src">Google Play</span></div>
+                <div class="feed-row"><span class="tag pos">POS</span><span class="f-text">“love the new update”</span><span class="f-src">Google Play</span></div>
+                <div class="feed-row"><span class="tag neg">NEG</span><span class="f-text">“too many ads, freezes”</span><span class="f-src">Google Play</span></div>
               </div>
             </div>
           </div>
@@ -563,13 +627,13 @@ footer::before{content:"";position:absolute;inset:0 0 auto;height:3px;background
 <!-- ================= TOOL ================= -->
 <section id="tool" class="section-soft">
   <div class="wrap">
-    <div class="sec-head reveal">
+    <div class="sec-head reveal reveal-left">
       <span class="eyebrow">01 — The tool</span>
       <h2>Don’t take our word for it. <span class="accent">Run it yourself.</span></h2>
-      <p>Three live demos connected to the trained backend: sentiment from the TF-IDF + Naive Bayes model with the evidence highlighted, question answering over the 6,399 training reviews that cites its sources — or refuses — and a privacy mask that strips personal data before anything is stored. If the backend is asleep, the same demos run in your browser instead.</p>
+      <p>Three live demos connected to the trained backend: sentiment from the live TF-IDF + Naive Bayes serving model (84.5% test accuracy) with the evidence highlighted, question answering over the 3,200 training app reviews that cites its sources — or refuses — and a privacy mask that strips personal data before anything is stored. If the backend is asleep, the same demos run in your browser instead.</p>
     </div>
 
-    <div class="tool-shell reveal" style="--i:1">
+    <div class="tool-shell reveal reveal-scale" style="--i:1">
       <div class="tool-inner">
         <div class="tabs" role="tablist" aria-label="Tool demos">
           <span class="tab-thumb" id="tabThumb"></span>
@@ -584,18 +648,18 @@ footer::before{content:"";position:absolute;inset:0 0 auto;height:3px;background
           <div class="tool-grid">
             <div>
               <label class="field-label" for="sentInput">Review text</label>
-              <textarea id="sentInput">The food was absolutely wonderful and the staff were kind, but the room was not clean and the service was painfully slow.</textarea>
+              <textarea id="sentInput">The app is smooth and easy to use and the new update is useful, but it crashes sometimes and there are too many ads.</textarea>
               <div class="chip-row">
-                <button class="chip" data-example="sent" data-text="A beautifully crafted film. The acting is superb, the story gripping, and the ending genuinely moving. Easily the best movie this year.">Glowing movie review</button>
-                <button class="chip" data-example="sent" data-text="Terrible. Cold food, a rude waiter, dirty tables and painfully slow service. The worst restaurant experience we have had.">Furious restaurant review</button>
-                <button class="chip" data-example="sent" data-text="It was not bad at all — not great either, but the staff were friendly and the coffee was fresh.">Negation test</button>
+                <button class="chip" data-example="sent" data-text="Excellent app. Smooth, fast and easy to use. The new update is brilliant, sync is reliable and support was helpful. Highly recommend.">Glowing app review</button>
+                <button class="chip" data-example="sent" data-text="Terrible. The app crashes on launch, freezes constantly, is full of ads and the latest update made it worse. Uninstalling.">Furious crash review</button>
+                <button class="chip" data-example="sent" data-text="It is not bad at all — not perfect either, but it is smooth, useful and easy to use.">Negation test</button>
               </div>
               <div class="tool-actions">
                 <button class="btn btn-primary" id="sentBtn">Analyse sentiment</button>
-                <span class="tool-note">Weighted lexicon + negation handling,<br>running locally</span>
+                <span class="tool-note">Live TF-IDF + Naive Bayes (84.5%)<br>browser lexicon fallback</span>
               </div>
             </div>
-            <div class="result-panel" aria-live="polite">
+            <div class="result-panel" id="sentPanel" aria-live="polite">
               <div class="result-top">
                 <div class="verdict pos" id="verdict">Positive</div>
                 <div class="conf-num"><span id="confNum">0</span><span class="unit">%</span></div>
@@ -612,18 +676,18 @@ footer::before{content:"";position:absolute;inset:0 0 auto;height:3px;background
           <div class="tool-grid">
             <div>
               <label class="field-label" for="ragInput">Ask a question about the reviews</label>
-              <input type="text" id="ragInput" value="What do reviewers say about the acting and the story?">
+              <input type="text" id="ragInput" value="What do reviewers say about crashes and ads?">
               <div class="chip-row">
-                <button class="chip" data-example="rag" data-text="What do reviewers say about the food and service?">Food &amp; service</button>
-                <button class="chip" data-example="rag" data-text="How is the acting in these films?">Acting</button>
-                <button class="chip" data-example="rag" data-text="What is the wifi password?">Unanswerable</button>
+                <button class="chip" data-example="rag" data-text="What do reviewers say about crashes and ads?">Crashes &amp; ads</button>
+                <button class="chip" data-example="rag" data-text="What do reviewers say about the new update?">Update praise</button>
+                <button class="chip" data-example="rag" data-text="What is the developer email address?">Unanswerable</button>
               </div>
               <div class="tool-actions">
                 <button class="btn btn-primary" id="ragBtn">Ask the reviews</button>
-                <span class="tool-note">TF-IDF retrieval over a 24-review<br>sample · cites or abstains</span>
+                <span class="tool-note">TF-IDF retriever hit@5 0.60<br>cites its sources or abstains</span>
               </div>
             </div>
-            <div class="result-panel" aria-live="polite">
+            <div class="result-panel" id="ragPanel" aria-live="polite">
               <div class="answer-label" id="ragLabel">Answer — grounded in retrieved reviews</div>
               <p class="answer-text" id="ragAnswer"></p>
               <div class="cite-row" id="ragCites"></div>
@@ -637,17 +701,17 @@ footer::before{content:"";position:absolute;inset:0 0 auto;height:3px;background
           <div class="tool-grid">
             <div>
               <label class="field-label" for="privInput">Text with personal data</label>
-              <textarea id="privInput">Loved the place! Booked via https://example.com/book, confirmation to arsalan.khan@gmail.com, call me on +92 333 1234567 or DM @arsalan_dev. Card 4242 4242 4242 4242 was charged twice though.</textarea>
+              <textarea id="privInput">Love the app! Downloaded via https://example.com/app, confirmation to arsalan.khan@gmail.com, call me on +92 333 1234567 or DM @arsalan_dev. Card 4242 4242 4242 4242 was charged twice though.</textarea>
               <div class="chip-row">
-                <button class="chip" data-example="priv" data-text="Great film, no complaints at all. The story and acting were superb.">Clean text</button>
-                <button class="chip" data-example="priv" data-text="Reach me at sara.ahmed@outlook.com or 0300-9876543, my handle is @sara_eats and the site is www.foodblog.pk">Lots of identifiers</button>
+                <button class="chip" data-example="priv" data-text="Great app, no complaints at all. Smooth, useful and easy to use.">Clean text</button>
+                <button class="chip" data-example="priv" data-text="Reach me at sara.ahmed@outlook.com or 0300-9876543, my handle is @sara_apps and the site is www.appblog.pk">Lots of identifiers</button>
               </div>
               <div class="tool-actions">
                 <button class="btn btn-primary" id="privBtn">Mask private data</button>
                 <span class="tool-note">Email · phone · card · URL · handle<br>masked before storage</span>
               </div>
             </div>
-            <div class="result-panel" aria-live="polite">
+            <div class="result-panel" id="privPanel" aria-live="polite">
               <label class="field-label">Masked output</label>
               <div class="mask-out" id="maskOut"></div>
               <div class="count-row" id="maskCounts"></div>
@@ -663,61 +727,61 @@ footer::before{content:"";position:absolute;inset:0 0 auto;height:3px;background
 <!-- ================= RESULTS ================= -->
 <section id="results">
   <div class="wrap">
-    <div class="sec-head reveal">
+    <div class="sec-head reveal reveal-left">
       <span class="eyebrow">02 — Results, held out</span>
       <h2>Four models. One test set. <span class="accent">No cherry-picking.</span></h2>
-      <p>Every number below comes from the held-out test split the models never trained on. The classical model wins — and we publish the losers next to it.</p>
+      <p>Every number below comes from the 400 held-out test reviews the models never trained on. The LSTM wins by a whisker — and we publish every loser next to it.</p>
     </div>
 
     <div class="bento">
-      <article class="tile tile-big reveal">
-        <div class="t-label">Best model — TF-IDF + Naive Bayes</div>
-        <div class="big-num"><span data-ticker="86.88" data-decimals="2">0</span><span class="unit">%</span></div>
-        <h3>Test accuracy on the combined corpus</h3>
-        <p>Fast, transparent, and hard to beat on 7,999 reviews. It reads word patterns across both domains — and business reviews turn out to carry the clearer signal.</p>
-        <div class="bar-row"><span class="b-name">Yelp slice</span><span class="bar-track"><span class="bar-fill" style="--w:.9075;display:block;height:100%"></span></span><span class="b-val">90.75%</span></div>
-        <div class="bar-row"><span class="b-name">Combined</span><span class="bar-track"><span class="bar-fill" style="--w:.8688;display:block;height:100%"></span></span><span class="b-val">86.88%</span></div>
-        <div class="bar-row"><span class="b-name">IMDb slice</span><span class="bar-track"><span class="bar-fill" style="--w:.83;display:block;height:100%"></span></span><span class="b-val">83.00%</span></div>
+      <article class="tile tile-big reveal reveal-left tilt">
+        <div class="t-label">Best model — LSTM + Word2Vec</div>
+        <div class="big-num"><span data-ticker="85.5" data-decimals="1">0</span><span class="unit">%</span></div>
+        <h3>Test accuracy on held-out app reviews</h3>
+        <p>Reading reviews in word order pays off: “update fixed the crashes” and “crashes after the update” mean opposite things. The live serving model is TF-IDF + Naive Bayes at 84.5% — one point behind, far faster, and fully transparent.</p>
+        <div class="bar-row"><span class="b-name">Positive F1</span><span class="bar-track"><span class="bar-fill" style="--w:.855;display:block;height:100%"></span></span><span class="b-val">0.855</span></div>
+        <div class="bar-row"><span class="b-name">Negative F1</span><span class="bar-track"><span class="bar-fill" style="--w:.855;display:block;height:100%"></span></span><span class="b-val">0.855</span></div>
+        <div class="bar-row"><span class="b-name">TF-IDF serving</span><span class="bar-track"><span class="bar-fill" style="--w:.845;display:block;height:100%"></span></span><span class="b-val">84.5%</span></div>
       </article>
 
-      <article class="tile tile-wide reveal" style="--i:1">
+      <article class="tile tile-wide reveal reveal-right tilt" style="--i:1">
         <div class="t-label">The corpus</div>
-        <h3>Two domains, one instrument</h3>
+        <h3>395 apps, perfectly balanced</h3>
         <div class="split-bar" aria-hidden="true">
-          <span class="seg imdb">IMDb · 3,999</span>
-          <span class="seg yelp">Yelp · 4,000</span>
+          <span class="seg pos-seg">Positive · 2,000</span>
+          <span class="seg neg-seg">Negative · 2,000</span>
         </div>
         <div class="split-legend">
-          <span>TRAIN <b>80%</b></span><span>VAL <b>10%</b></span><span>TEST <b>10%</b></span>
+          <span>TRAIN <b>3,200</b></span><span>VAL <b>400</b></span><span>TEST <b>400</b></span>
         </div>
-        <p>Cleaned with one pipeline: HTML stripped, duplicates removed, balanced positive / negative, stratified split with seed 42 so anyone can reproduce it.</p>
+        <p>From 288,065 raw AppReviews (Google Play) reviews across 395 apps: deduplicated, filtered and balanced to 4,000. Labels come from stars — 1–2★ negative, 4–5★ positive — mean length 27 words, stratified split with seed 42.</p>
       </article>
 
-      <article class="tile reveal" style="--i:2">
+      <article class="tile reveal reveal-left tilt" style="--i:2">
         <div class="t-label">LSTM + Word2Vec</div>
-        <div class="tile-num"><span data-ticker="82.12" data-decimals="2">0</span><span class="unit">%</span></div>
-        <p>A neural sequence model over learned word embeddings, averaged over 3 seeds. Respectable — but on this corpus size it cannot catch the classical model.</p>
+        <div class="tile-num"><span data-ticker="85.5" data-decimals="1">0</span><span class="unit">%</span></div>
+        <p>A neural sequence model over learned Word2Vec embeddings. Word order is its edge on short, sharp app reviews — it edges out BERT-mini and the classical model on the test split.</p>
       </article>
 
-      <article class="tile reveal" style="--i:3">
+      <article class="tile reveal reveal-right tilt" style="--i:3">
         <div class="t-label">Lexicon baseline</div>
-        <div class="tile-num"><span data-ticker="75.5" data-decimals="1">0</span><span class="unit">%</span></div>
-        <p>Hand-weighted word lists with negation handling — the same engine as the demo above. Fully transparent, honestly weakest, and biased toward calling reviews positive.</p>
+        <div class="tile-num"><span data-ticker="79.5" data-decimals="1">0</span><span class="unit">%</span></div>
+        <p>Hand-weighted app terms — crash, buggy, ads versus smooth, easy, useful — with negation handling, the same engine as the browser demo above. Fully transparent and honestly weakest.</p>
       </article>
 
-      <article class="tile tile-wide reveal">
+      <article class="tile tile-wide reveal reveal-scale tilt">
         <div class="t-label">Full comparison — test accuracy</div>
-        <div class="bar-row"><span class="b-name">TF-IDF + NB</span><span class="bar-track"><span class="bar-fill" style="--w:.8688;display:block;height:100%"></span></span><span class="b-val">86.88%</span></div>
-        <div class="bar-row"><span class="b-name">LSTM + W2V</span><span class="bar-track"><span class="bar-fill grey" style="--w:.8212;display:block;height:100%"></span></span><span class="b-val">82.12%</span></div>
-        <div class="bar-row"><span class="b-name">BERT-mini</span><span class="bar-track"><span class="bar-fill grey" style="--w:.7838;display:block;height:100%"></span></span><span class="b-val">78.38%</span></div>
-        <div class="bar-row"><span class="b-name">Lexicon</span><span class="bar-track"><span class="bar-fill grey" style="--w:.755;display:block;height:100%"></span></span><span class="b-val">75.5%</span></div>
-        <p>Fine-tuned BERT-mini lands at 78.38% — a small transformer trained for two epochs. On 7,999 reviews the classical model still wins, and we publish every number either way. That is the point of this project.</p>
+        <div class="bar-row"><span class="b-name">LSTM + W2V</span><span class="bar-track"><span class="bar-fill" style="--w:.855;display:block;height:100%"></span></span><span class="b-val">85.5%</span></div>
+        <div class="bar-row"><span class="b-name">BERT-mini</span><span class="bar-track"><span class="bar-fill grey" style="--w:.853;display:block;height:100%"></span></span><span class="b-val">85.3%</span></div>
+        <div class="bar-row"><span class="b-name">TF-IDF + NB</span><span class="bar-track"><span class="bar-fill grey" style="--w:.845;display:block;height:100%"></span></span><span class="b-val">84.5%</span></div>
+        <div class="bar-row"><span class="b-name">Lexicon</span><span class="bar-track"><span class="bar-fill grey" style="--w:.795;display:block;height:100%"></span></span><span class="b-val">79.5%</span></div>
+        <p>BERT-mini lands at 85.3%, a close second. TF-IDF + Naive Bayes serves live at 84.5% because it is fast and its evidence is inspectable. On 4,000 app reviews the top three sit within one point — and we publish every number either way. That is the point of this project.</p>
       </article>
 
-      <article class="tile tile-wide reveal" style="--i:1">
-        <div class="t-label">Why two domains?</div>
-        <h3>Movie opinions are slippery. Dinner opinions are not.</h3>
-        <p>IMDb reviews argue about art; Yelp reviews report an experience. Training and testing across both shows where sentiment models genuinely generalise — and where they only memorise one domain’s habits. On the Yelp slice of the test set the best model scores 90.75%; on IMDb reviews it scores 83.00%, with 86.88% combined.</p>
+      <article class="tile tile-wide reveal reveal-right tilt" style="--i:1">
+        <div class="t-label">Why mobile apps?</div>
+        <h3>Short reviews. Sharp opinions.</h3>
+        <p>App reviews average just 27 words and get straight to the point: crashes, ads, battery drain, a brilliant update. Across 395 apps the vocabulary repeats but the verdicts flip on word order — exactly what separates the four models. Retrieval over the same corpus reaches hit@5 0.60 with faithfulness 0.92.</p>
       </article>
     </div>
   </div>
@@ -726,17 +790,17 @@ footer::before{content:"";position:absolute;inset:0 0 auto;height:3px;background
 <!-- ================= PIPELINE ================= -->
 <section id="pipeline" class="section-soft">
   <div class="wrap">
-    <div class="sec-head reveal">
+    <div class="sec-head reveal reveal-left">
       <span class="eyebrow">03 — Pipeline</span>
       <h2>From raw reviews to <span class="accent">audited answers.</span></h2>
     </div>
     <div class="pipe">
-      <div class="step reveal" style="--i:0"><div class="step-num">01</div><h3>Collect</h3><p>IMDb movie reviews and Yelp business reviews from public corpora, provenance recorded.</p></div>
-      <div class="step reveal" style="--i:1"><div class="step-num">02</div><h3>Clean</h3><p>One pipeline for both: HTML and entities stripped, duplicates dropped, classes balanced.</p></div>
-      <div class="step reveal" style="--i:2"><div class="step-num">03</div><h3>Split</h3><p>Stratified 80:10:10 with seed 42; the test set stays locked until final scoring.</p></div>
-      <div class="step reveal" style="--i:3"><div class="step-num">04</div><h3>Train</h3><p>Four classifiers compared head-to-head: lexicon, TF-IDF + Naive Bayes, LSTM, BERT-mini.</p></div>
-      <div class="step reveal" style="--i:4"><div class="step-num">05</div><h3>Retrieve</h3><p>Questions pull the most relevant training reviews; answers cite them by ID.</p></div>
-      <div class="step reveal" style="--i:5"><div class="step-num">06</div><h3>Guard</h3><p>Privacy masking, bias probing and abstention wrap every output before it ships.</p></div>
+      <div class="step reveal reveal-left" style="--i:0"><div class="step-num">01</div><h3>Collect</h3><p>AppReviews corpus: 288,065 raw Google Play reviews across 395 apps, provenance recorded.</p></div>
+      <div class="step reveal" style="--i:1"><div class="step-num">02</div><h3>Clean</h3><p>Dedupe and filter 288,065 raw reviews down to 4,000 balanced — 1–2★ negative, 4–5★ positive.</p></div>
+      <div class="step reveal" style="--i:2"><div class="step-num">03</div><h3>Split</h3><p>Stratified 3,200 train / 400 validation / 400 test with seed 42; the test set stays locked until final scoring.</p></div>
+      <div class="step reveal" style="--i:3"><div class="step-num">04</div><h3>Train</h3><p>Four classifiers compared head-to-head: lexicon, TF-IDF + Naive Bayes, LSTM + Word2Vec, BERT-mini.</p></div>
+      <div class="step reveal" style="--i:4"><div class="step-num">05</div><h3>Retrieve</h3><p>TF-IDF retrieval (hit@5 0.60, beating embeddings at 0.47) pulls training reviews; answers cite them by ID, faithfulness 0.92.</p></div>
+      <div class="step reveal reveal-right" style="--i:5"><div class="step-num">06</div><h3>Guard</h3><p>Privacy masking, bias probing and abstention wrap every output before it ships.</p></div>
     </div>
   </div>
 </section>
@@ -744,13 +808,13 @@ footer::before{content:"";position:absolute;inset:0 0 auto;height:3px;background
 <!-- ================= RESPONSIBLE AI ================= -->
 <section id="responsible">
   <div class="wrap">
-    <div class="sec-head reveal">
+    <div class="sec-head reveal reveal-left">
       <span class="eyebrow">04 — Responsible AI</span>
       <h2>Accuracy is half the job. <span class="accent">Trust is the other half.</span></h2>
-      <p>A model that is right 86.88% of the time can still leak private data, drift with identity terms, or bluff when it has no evidence. Three guards run against exactly that.</p>
+      <p>A model that is right 85.5% of the time can still leak private data, drift with identity terms, or bluff when it has no evidence. Three guards run against exactly that.</p>
     </div>
     <div class="guard-grid">
-      <article class="mcard reveal" style="--i:0">
+      <article class="mcard reveal reveal-left" style="--i:0">
         <div class="guard-icon"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div>
         <h3>Privacy first</h3>
         <p>Emails, phone numbers, card numbers, URLs and handles are detected and masked before text is stored or analysed — try it in the tool above.</p>
@@ -761,10 +825,10 @@ footer::before{content:"";position:absolute;inset:0 0 auto;height:3px;background
         <div class="guard-icon"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M5 7l7-4 7 4M3 13l2-6 2 6a3.5 3.5 0 0 1-4 0zM17 13l2-6 2 6a3.5 3.5 0 0 1-4 0z"/></svg></div>
         <h3>Bias, probed</h3>
         <p>Identity terms inside reviews are swapped and the score shift is measured. If a verdict moves because of who is mentioned rather than what is said, that drift is reported — not hidden.</p>
-        <div class="guard-stat"><span class="gs-num">0.086</span><span class="gs-lab">largest identity-term drift<br>measured (religion probe)</span></div>
+        <div class="guard-stat"><span class="gs-num"><span data-ticker="0.090" data-decimals="3">0</span></span><span class="gs-lab">largest identity-term drift<br>measured (nationality probe)</span></div>
         <div class="guard-rule">Rule — measure the drift, publish it</div>
       </article>
-      <article class="mcard reveal" style="--i:2">
+      <article class="mcard reveal reveal-right" style="--i:2">
         <div class="guard-icon"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2.5-6 4 12L16 12h5"/></svg></div>
         <h3>Honest abstention</h3>
         <p>When retrieved evidence is too weak, the system refuses to answer instead of inventing one. A clear “I don’t know” beats a confident fabrication, every time.</p>
@@ -779,19 +843,19 @@ footer::before{content:"";position:absolute;inset:0 0 auto;height:3px;background
 <!-- ================= FOOTER ================= -->
 <footer>
   <div class="wrap foot-in">
-    <div class="foot-brand">
+    <div class="foot-brand reveal reveal-left">
       <a class="logo" href="#top">
         <span class="logo-mark" aria-hidden="true">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14.5 9 9.5l3.5 3.5L20 5.5"/><path d="M14.5 5.5H20V11"/></svg>
         </span>
         <span>Trustworthy Review Intelligence</span>
       </a>
-      <p>Sentiment analysis and retrieval-augmented question answering over real reviews — measured honestly, guarded carefully.</p>
+      <p>Sentiment analysis and retrieval-augmented question answering over real mobile app reviews — measured honestly, guarded carefully.</p>
     </div>
-    <div class="foot-meta">
-      Corpus — IMDb <b>3,999</b> + Yelp <b>4,000</b><br>
-      Split — stratified 80:10:10 · seed 42<br>
-      Best model — TF-IDF + Naive Bayes · <b>86.88%</b> test<br>
+    <div class="foot-meta reveal reveal-right" style="--i:1">
+      Corpus — Google Play <b>4,000</b> reviews · <b>395</b> apps<br>
+      Split — 3,200 / 400 / 400 · seed 42<br>
+      Best — LSTM + Word2Vec · <b>85.5%</b> test · Serving TF-IDF + NB <b>84.5%</b><br>
       Tool · Results · Pipeline · Responsible AI
     </div>
   </div>
@@ -800,28 +864,27 @@ footer::before{content:"";position:absolute;inset:0 0 auto;height:3px;background
 "use strict";
 /* ================= pure logic (also unit-tested in Node) ================= */
 var LEXICON = {
-  // positive
-  wonderful:2.2, superb:2.4, masterpiece:2.6, excellent:2.4, amazing:2.3, brilliant:2.3,
-  fantastic:2.3, loved:2.0, love:1.8, great:2.0, beautiful:1.9, beautifully:1.7,
-  gripping:1.9, crafted:1.2, kind:1.3, friendly:1.5, delicious:2.1, tasty:1.7,
-  fresh:1.2, clean:1.1, good:1.5, nice:1.3, pleasant:1.4, recommend:1.6,
-  enjoyable:1.7, impressive:1.8, perfect:2.4, favourite:1.8, favorite:1.8,
-  charming:1.6, moving:1.4, powerful:1.5, funny:1.4, smart:1.3, warm:1.1,
-  attentive:1.5, quick:1.0, fast:0.9, cosy:1.3, cozy:1.3, generous:1.4,
-  authentic:1.2, memorable:1.6, stunning:2.1, delightful:2.0, happy:1.5,
-  satisfied:1.6, worth:1.1, best:2.0, lovely:1.8, solid:1.1, engaging:1.6,
-  // negative
-  terrible:2.4, awful:2.4, horrible:2.4, worst:2.4, rude:2.0, dirty:1.9,
-  slow:1.3, painfully:1.2, cold:1.1, bad:1.8, poor:1.7, boring:1.9,
-  dull:1.7, weak:1.4, disappointing:2.0, disappointed:2.0, waste:2.0,
-  annoying:1.7, stupid:2.0, ridiculous:1.8, messy:1.5, noisy:1.3,
-  expensive:1.1, overpriced:1.7, bland:1.6, tasteless:1.9, stale:1.7,
-  unfriendly:1.9, unhelpful:1.8, broken:1.6, late:1.1, long:0.5,
-  wait:0.7, waited:0.8, never:0.6, hate:2.2, hated:2.2, dreadful:2.3,
-  mediocre:1.5, forgettable:1.6, predictable:1.2, wooden:1.4, cramped:1.3,
-  greasy:1.4, soggy:1.6, burnt:1.7, undercooked:1.7, filthy:2.2, scam:2.2
+  // positive — app domain
+  excellent:2.4, amazing:2.3, brilliant:2.3, fantastic:2.3, wonderful:2.2, superb:2.4,
+  smooth:1.9, smoother:1.9, easy:1.6, easier:1.6, useful:1.8, helpful:1.7,
+  reliable:1.9, stable:1.7, intuitive:1.8, handy:1.5, awesome:2.2, polished:1.6,
+  love:1.8, loved:2.0, great:2.0, good:1.5, nice:1.3, pleasant:1.4,
+  recommend:1.6, enjoyable:1.7, impressive:1.8, perfect:2.4, favourite:1.8,
+  favorite:1.8, best:2.0, lovely:1.8, solid:1.1, fast:1.2, faster:1.3,
+  clean:1.1, simple:1.1, secure:1.3, dependable:1.7, organised:1.2, organized:1.2,
+  happy:1.5, satisfied:1.6, worth:1.1, beautiful:1.9, smart:1.3, kind:1.3,
+  // negative — app domain
+  crash:2.2, crashes:2.2, crashing:2.2, crashed:2.2, buggy:2.0, ads:1.6,
+  freeze:2.0, freezes:2.0, freezing:2.0, laggy:1.9, glitch:1.8, glitches:1.8,
+  glitchy:1.9, useless:2.2, uninstall:1.9, uninstalling:1.9, spam:1.8,
+  popups:1.6, annoying:1.7, broken:1.9, terrible:2.4, awful:2.4, horrible:2.4,
+  worst:2.4, bad:1.8, poor:1.7, slow:1.5, disappointing:2.0, disappointed:2.0,
+  waste:2.0, stupid:2.0, ridiculous:1.8, messy:1.5, expensive:1.1,
+  overpriced:1.7, unhelpful:1.8, hate:2.2, hated:2.2, dreadful:2.3,
+  mediocre:1.5, scam:2.2, drains:1.4, drain:1.4, fails:1.8, fail:1.8,
+  complicated:1.2, constant:0.7, constantly:0.9, worse:1.7
 };
-var NEGATIVE_WORDS = {terrible:1,awful:1,horrible:1,worst:1,rude:1,dirty:1,slow:1,painfully:1,cold:1,bad:1,poor:1,boring:1,dull:1,weak:1,disappointing:1,disappointed:1,waste:1,annoying:1,stupid:1,ridiculous:1,messy:1,noisy:1,expensive:1,overpriced:1,bland:1,tasteless:1,stale:1,unfriendly:1,unhelpful:1,broken:1,late:1,long:1,wait:1,waited:1,never:1,hate:1,hated:1,dreadful:1,mediocre:1,forgettable:1,predictable:1,wooden:1,cramped:1,greasy:1,soggy:1,burnt:1,undercooked:1,filthy:1,scam:1};
+var NEGATIVE_WORDS = {crash:1,crashes:1,crashing:1,crashed:1,buggy:1,ads:1,freeze:1,freezes:1,freezing:1,laggy:1,glitch:1,glitches:1,glitchy:1,useless:1,uninstall:1,uninstalling:1,spam:1,popups:1,annoying:1,broken:1,terrible:1,awful:1,horrible:1,worst:1,bad:1,poor:1,slow:1,disappointing:1,disappointed:1,waste:1,stupid:1,ridiculous:1,messy:1,expensive:1,overpriced:1,unhelpful:1,hate:1,hated:1,dreadful:1,mediocre:1,scam:1,drains:1,drain:1,fails:1,fail:1,complicated:1,constant:1,constantly:1,worse:1};
 var NEGATORS = {not:1,no:1,never:1,none:1,nobody:1,nothing:1,neither:1,nor:1,cannot:1};
 var INTENSIFIERS = {very:1.5,absolutely:1.6,really:1.4,extremely:1.7,so:1.3,truly:1.4,quite:1.2,slightly:0.6,somewhat:0.7,barely:0.5};
 
@@ -853,30 +916,30 @@ function analyseSentiment(text){
 
 /* ---- RAG over a 24-review sample corpus ---- */
 var SAMPLE_REVIEWS = [
-  {id:"imdb_101", src:"IMDb", label:"positive", text:"The acting is superb throughout, and the story builds to a genuinely moving ending. A beautifully crafted film."},
-  {id:"imdb_102", src:"IMDb", label:"negative", text:"Wooden acting and a predictable story. The plot drags, the dialogue is dull, and I was bored within twenty minutes."},
-  {id:"imdb_103", src:"IMDb", label:"positive", text:"Stunning cinematography and a gripping script. The lead performance is powerful and the direction confident."},
-  {id:"imdb_104", src:"IMDb", label:"negative", text:"A waste of a good cast. Weak writing, messy editing and an ending that makes no sense at all."},
-  {id:"imdb_105", src:"IMDb", label:"positive", text:"Funny, warm and smart. The characters feel real and the humour lands in almost every scene."},
-  {id:"imdb_106", src:"IMDb", label:"negative", text:"Terrible pacing. Long empty scenes, annoying characters and a story that goes nowhere for two hours."},
-  {id:"imdb_107", src:"IMDb", label:"positive", text:"The story is gripping from the first scene and the acting never misses a beat. Easily the best film this year."},
-  {id:"imdb_108", src:"IMDb", label:"negative", text:"Forgettable and mediocre. The acting is flat, the story recycled, and the effects look cheap."},
-  {id:"imdb_109", src:"IMDb", label:"positive", text:"A charming, delightful film with a memorable soundtrack and lovely performances from the whole cast."},
-  {id:"imdb_110", src:"IMDb", label:"negative", text:"Dreadful dialogue and a plot full of holes. Even the good actors look lost in this mess."},
-  {id:"imdb_111", src:"IMDb", label:"positive", text:"Impressive direction and an engaging story that respects the audience. The final act is brilliant."},
-  {id:"imdb_112", src:"IMDb", label:"negative", text:"Boring, predictable and far too long. The story telegraphs every twist an hour early."},
-  {id:"yelp_201", src:"Yelp", label:"positive", text:"Delicious food, friendly staff and quick service. The pasta was fresh and the portions generous. Highly recommend."},
-  {id:"yelp_202", src:"Yelp", label:"negative", text:"Cold food, rude waiter and dirty tables. We waited forty minutes and the service was painfully slow."},
-  {id:"yelp_203", src:"Yelp", label:"positive", text:"Cosy place with wonderful coffee and kind, attentive staff. Clean, warm and fairly priced."},
-  {id:"yelp_204", src:"Yelp", label:"negative", text:"Overpriced and bland. The burger was greasy, the fries soggy, and the staff seemed unhelpful."},
-  {id:"yelp_205", src:"Yelp", label:"positive", text:"Authentic flavours and tasty dishes every time. The service is fast even when the restaurant is busy."},
-  {id:"yelp_206", src:"Yelp", label:"negative", text:"Filthy bathroom, stale bread and burnt coffee. The worst breakfast we have had in this city."},
-  {id:"yelp_207", src:"Yelp", label:"positive", text:"The food is excellent and the staff remember your order. A lovely neighbourhood restaurant, worth every visit."},
-  {id:"yelp_208", src:"Yelp", label:"negative", text:"Noisy, cramped and expensive for what you get. The food was mediocre and arrived late."},
-  {id:"yelp_209", src:"Yelp", label:"positive", text:"Fresh ingredients, generous portions and pleasant service. The grilled fish was perfect."},
-  {id:"yelp_210", src:"Yelp", label:"negative", text:"Tasteless soup, undercooked chicken and a waiter who never came back. Terrible experience overall."},
-  {id:"yelp_211", src:"Yelp", label:"positive", text:"Great value and delicious desserts. Clean tables, friendly service and a warm atmosphere."},
-  {id:"yelp_212", src:"Yelp", label:"negative", text:"Slow service, messy tables and cold, stale food. We will not be coming back here."}
+  {id:"app_101", src:"Google Play", label:"positive", text:"Smooth, fast and easy to use. The new update is excellent and the app never crashes now. Highly recommend."},
+  {id:"app_102", src:"Google Play", label:"negative", text:"The app crashes on launch after the update. It freezes constantly and is full of ads. Terrible."},
+  {id:"app_103", src:"Google Play", label:"positive", text:"Love the latest update. The interface is clean, loading is fast and sync is reliable and useful every day."},
+  {id:"app_104", src:"Google Play", label:"negative", text:"Too many ads and popups. The app is buggy, laggy and crashes whenever I open my saved files."},
+  {id:"app_105", src:"Google Play", label:"positive", text:"Very useful and intuitive. Easy to set up, smooth scrolling and the offline mode works perfectly."},
+  {id:"app_106", src:"Google Play", label:"negative", text:"Since the update the app freezes, drains battery and shows ads on every screen. Very disappointing."},
+  {id:"app_107", src:"Google Play", label:"positive", text:"Great app, stable and helpful. The update fixed the crashes and everything feels faster and smoother."},
+  {id:"app_108", src:"Google Play", label:"negative", text:"Useless now. It crashes, loses my data and support never replies. The ads are annoying and constant."},
+  {id:"app_109", src:"Google Play", label:"positive", text:"Excellent design, easy navigation and reliable notifications. This is the best app I use every day."},
+  {id:"app_110", src:"Google Play", label:"negative", text:"Buggy and slow. Buttons do not respond, pages freeze and the update made the crashes worse."},
+  {id:"app_111", src:"Google Play", label:"positive", text:"The new update is brilliant. Smooth performance, useful widgets and no annoying ads at all."},
+  {id:"app_112", src:"Google Play", label:"negative", text:"I paid for premium but still see ads. The app crashes during checkout and feels broken."},
+  {id:"app_113", src:"Google Play", label:"positive", text:"Simple, handy and dependable. It opens fast, stays stable and the features are genuinely useful."},
+  {id:"app_114", src:"Google Play", label:"negative", text:"Constant crashes and glitches after updating. My progress disappeared twice this week."},
+  {id:"app_115", src:"Google Play", label:"positive", text:"Wonderful app. Clean layout, easy search and helpful reminders keep me organised every day."},
+  {id:"app_116", src:"Google Play", label:"negative", text:"Laggy, glitchy and full of spam ads. It freezes on my phone and drains the battery fast."},
+  {id:"app_117", src:"Google Play", label:"positive", text:"The update improved everything: faster loading, smoother animations and a much easier interface."},
+  {id:"app_118", src:"Google Play", label:"negative", text:"Worst update yet. The app will not open, crashes immediately and support is unhelpful."},
+  {id:"app_119", src:"Google Play", label:"positive", text:"Reliable, secure and easy to use. I recommend it to everyone who needs a simple useful app."},
+  {id:"app_120", src:"Google Play", label:"negative", text:"Annoying ads, random freezes and crashes every few minutes. Uninstalling until this is fixed."},
+  {id:"app_121", src:"Google Play", label:"positive", text:"Fantastic experience. Smooth, stable and packed with useful features without being complicated."},
+  {id:"app_122", src:"Google Play", label:"negative", text:"The app is broken after the update. Login fails, screens freeze and ads cover the buttons."},
+  {id:"app_123", src:"Google Play", label:"positive", text:"Helpful support and a polished update. Everything is fast, smooth and easy to understand."},
+  {id:"app_124", src:"Google Play", label:"negative", text:"Terrible performance. Slow loading, buggy menus and crashes whenever I try to save."}
 ];
 var STOP = {the:1,a:1,an:1,and:1,or:1,of:1,to:1,in:1,is:1,are:1,was:1,were:1,what:1,do:1,does:1,say:1,says:1,about:1,at:1,on:1,for:1,with:1,it:1,this:1,that:1,how:1};
 function contentTokens(text){
@@ -946,7 +1009,7 @@ var PRIVACY_RULES = [
   {name:"PHONE", re:/\b(?:\d[\s-]{1,3}){9,12}\d\b/g},
   {name:"PHONE", re:new RegExp("\\b" + NUM_WORD + "(?:[\\s,]+" + NUM_WORD + "){6,}\\b", "gi")},
   {name:"PHONE", re:new RegExp("\\b(?:" + NUM_WORD + "|\\d)(?:[\\s,]+(?:" + NUM_WORD + "|\\d)){8,}\\b", "gi")},
-  {name:"HANDLE",re:/@\s*[A-Za-z][\w]{2,}(?:\s*\.\s*[\w]+)*/g}
+  {name:"HANDLE",re:/@\s*[A-Za-z][\w]{2,}(?:\.[\w]+)*/g}
 ];
 function normalizePrivate(text){
   return text.replace(/[\u200b\u200c\u200d\ufeff\u00ad]/g, "")
@@ -983,11 +1046,11 @@ if (typeof document !== "undefined"){
 
   /* marquee fragments */
   var frags = [
-    ["POS","“a beautifully crafted film”","IMDb"],["NEG","“cold food, rude waiter”","Yelp"],
-    ["POS","“delicious, fresh, generous”","Yelp"],["NEG","“wooden acting, dull plot”","IMDb"],
-    ["POS","“kind, attentive staff”","Yelp"],["NEG","“boring and predictable”","IMDb"],
-    ["POS","“gripping from the first scene”","IMDb"],["NEG","“dirty tables, slow service”","Yelp"],
-    ["POS","“worth every visit”","Yelp"],["NEG","“a waste of a good cast”","IMDb"]
+    ["POS","“smooth, fast and easy to use”","Google Play"],["NEG","“crashes after every update”","Google Play"],
+    ["POS","“love the new update, very useful”","Google Play"],["NEG","“too many ads, freezes constantly”","Google Play"],
+    ["POS","“reliable, stable, helpful”","Google Play"],["NEG","“buggy, laggy, full of popups”","Google Play"],
+    ["POS","“the update fixed everything”","Google Play"],["NEG","“drains battery, loses my data”","Google Play"],
+    ["POS","“clean layout, easy search”","Google Play"],["NEG","“uninstalling until this is fixed”","Google Play"]
   ];
   var track = document.getElementById("marqueeTrack");
   var fragHTML = frags.map(function(f){
@@ -1059,6 +1122,13 @@ if (typeof document !== "undefined"){
     });
   });
 
+  function popPanel(id){
+    if (reduced || shot) return;
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop");
+  }
+
   /* sentiment UI */
   var verdictEl = document.getElementById("verdict"),
       confNum = document.getElementById("confNum"),
@@ -1088,6 +1158,7 @@ if (typeof document !== "undefined"){
     evEl.innerHTML = html + '<p class="ev-note">Green = pushes positive · Rose = pushes negative' +
       (flips ? ' · Dashed outline = flipped by negation (“not …”)' : "") + "</p>";
     evEl.hidden = false;
+    popPanel("sentPanel");
   }
 
   /* RAG UI */
@@ -1113,6 +1184,7 @@ if (typeof document !== "undefined"){
         '%<span class="sim-bar"><i style="transform:scaleX(' + Math.min(1, s.sim) + ')"></i></span></span></div><p>' +
         esc(s.review.text) + "</p></div>";
     }).join("");
+    popPanel("ragPanel");
   }
   document.getElementById("ragInput").addEventListener("keydown", function(e){
     if (e.key === "Enter") runRag();
@@ -1128,6 +1200,7 @@ if (typeof document !== "undefined"){
     document.getElementById("maskCounts").innerHTML = names.length ?
       names.map(function(n){ return '<span class="count-pill"><b>' + r.counts[n] + "</b> " + n + " masked</span>"; }).join("") :
       '<span class="count-pill">No identifiers found</span>';
+    popPanel("privPanel");
   }
 
   /* magic-card spotlight */
@@ -1193,6 +1266,7 @@ if (typeof document !== "undefined"){
     evEl.innerHTML = html + '<p class="ev-note">Green = pushes positive · Rose = pushes negative · ' +
       'from the trained model on the backend</p>';
     evEl.hidden = false;
+    popPanel("sentPanel");
   }
   function runSentiment(){
     var text = document.getElementById("sentInput").value;
@@ -1228,6 +1302,7 @@ if (typeof document !== "undefined"){
         '%<span class="sim-bar"><i style="transform:scaleX(' + Math.min(1, s.similarity) + ')"></i></span></span></div><p>' +
         esc(s.excerpt) + "</p></div>";
     }).join("");
+    popPanel("ragPanel");
   }
   function runRag(){
     var q = document.getElementById("ragInput").value;
@@ -1282,29 +1357,169 @@ if (typeof document !== "undefined"){
 </script>
 
 <script>
-/* dashboard 3D tilt (transform only) */
+/* 3D tilt + glare, aurora shader-lite, orbit parallax, scroll progress/nav/footer */
 (function(){
   if (typeof document === "undefined") return;
-  var card = document.getElementById("dashCard");
-  if (!card) return;
   var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var shot = /[?&]shot\b/.test(window.location.search);
-  if (reduced || shot || !window.matchMedia("(pointer:fine)").matches) return;
-  var raf = null;
-  card.parentElement.addEventListener("pointermove", function(e){
-    var b = card.getBoundingClientRect();
-    var px = (e.clientX - b.left) / b.width - .5;
-    var py = (e.clientY - b.top) / b.height - .5;
-    if (raf) cancelAnimationFrame(raf);
-    raf = requestAnimationFrame(function(){
-      card.style.transition = "transform .25s cubic-bezier(.23,1,.32,1)";
-      card.style.transform = "rotateY(" + (px*4.5).toFixed(2) + "deg) rotateX(" + (-py*3.5).toFixed(2) + "deg)";
+  var fine = window.matchMedia("(pointer:fine)").matches;
+
+  /* scroll progress + nav shadow + footer line */
+  var bar = document.getElementById("scrollProgress"),
+      nav = document.querySelector(".nav"),
+      footer = document.querySelector("footer"),
+      ticking = false;
+  function onScroll(){
+    var max = document.documentElement.scrollHeight - window.innerHeight;
+    var p = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+    if (bar) bar.style.transform = "scaleX(" + p.toFixed(4) + ")";
+    if (nav) nav.classList.toggle("scrolled", window.scrollY > 24);
+    if (!reduced && !shot) parallaxScroll();
+    ticking = false;
+  }
+  window.addEventListener("scroll", function(){
+    if (!ticking){ ticking = true; requestAnimationFrame(onScroll); }
+  }, {passive: true});
+  if (footer){
+    if (shot || reduced || !("IntersectionObserver" in window)) footer.classList.add("in");
+    else new IntersectionObserver(function(en, io){
+      if (en[0].isIntersecting){ footer.classList.add("in"); io.disconnect(); }
+    }, {threshold: 0.12}).observe(footer);
+  }
+
+  /* orbit parallax (mouse + scroll), transform only */
+  var orbits = Array.prototype.slice.call(document.querySelectorAll(".orbit"));
+  var mx = 0, my = 0;
+  function applyParallax(){
+    orbits.forEach(function(o){
+      var d = parseFloat(o.getAttribute("data-depth") || "10");
+      var sy = Math.min(window.scrollY, 900) * d / 900;
+      o.style.transform = "translate3d(" + (mx * d).toFixed(1) + "px," +
+        (my * d * 0.7 - sy).toFixed(1) + "px,0)";
     });
+  }
+  function parallaxScroll(){ if (orbits.length) applyParallax(); }
+  if (!reduced && !shot && fine && orbits.length){
+    document.querySelector(".hero").addEventListener("pointermove", function(e){
+      mx = e.clientX / window.innerWidth - 0.5;
+      my = e.clientY / window.innerHeight - 0.5;
+      requestAnimationFrame(applyParallax);
+    });
+  }
+  onScroll();
+
+  /* 3D tilt with glare: dashboard + bento tiles, desktop only */
+  if (!reduced && !shot && fine){
+    function tilt(el, host, rx, ry){
+      var raf = null;
+      host.addEventListener("pointermove", function(e){
+        var b = el.getBoundingClientRect();
+        var px = (e.clientX - b.left) / b.width, py = (e.clientY - b.top) / b.height;
+        if (raf) cancelAnimationFrame(raf);
+        raf = requestAnimationFrame(function(){
+          el.style.transition = "transform .22s cubic-bezier(.23,1,.32,1)";
+          el.style.transform = "perspective(1100px) rotateY(" + ((px - .5) * ry).toFixed(2) +
+            "deg) rotateX(" + (-(py - .5) * rx).toFixed(2) + "deg) translateY(-2px)";
+          el.style.setProperty("--gx", (px * 100).toFixed(1) + "%");
+          el.style.setProperty("--gy", (py * 100).toFixed(1) + "%");
+        });
+      });
+      host.addEventListener("pointerleave", function(){
+        el.style.transition = "transform .7s cubic-bezier(.34,1.45,.64,1)";
+        el.style.transform = "";
+      });
+    }
+    var card = document.getElementById("dashCard");
+    if (card) tilt(card, card.parentElement, 3.5, 4.5);
+    document.querySelectorAll(".tile.tilt").forEach(function(t){ tilt(t, t, 5, 6); });
+  }
+
+  /* aurora shader-lite: low-res WebGL fragment flow, cobalt -> azure -> cyan.
+     Pauses offscreen / hidden tab; single static frame for screenshots;
+     fully disabled on prefers-reduced-motion. */
+  var canvas = document.getElementById("auroraCanvas");
+  if (!canvas || reduced) { if (canvas) canvas.style.display = "none"; return; }
+  var gl = null;
+  try { gl = canvas.getContext("webgl", {alpha: true, antialias: false, depth: false}); } catch (e) {}
+  if (!gl){ canvas.style.display = "none"; return; }
+  var vs = "attribute vec2 p; void main(){ gl_Position = vec4(p,0.0,1.0); }";
+  var fs = [
+    "precision mediump float;",
+    "uniform vec2 u_res; uniform float u_time;",
+    "float wave(vec2 uv, float t, float f, float ph){",
+    "  return sin(uv.x*f + t + ph + sin(uv.y*f*0.8 - t*0.7 + ph)*1.4); }",
+    "void main(){",
+    "  vec2 uv = gl_FragCoord.xy / u_res;",
+    "  float t = u_time * 0.16;",
+    "  float w1 = wave(uv, t, 3.1, 0.0) * 0.5 + 0.5;",
+    "  float w2 = wave(uv, -t*0.8, 4.3, 2.1) * 0.5 + 0.5;",
+    "  float w3 = wave(vec2(uv.y, uv.x), t*0.6, 2.4, 4.2) * 0.5 + 0.5;",
+    "  vec3 cobalt = vec3(0.0, 0.278, 0.671);",
+    "  vec3 azure  = vec3(0.0, 0.565, 0.910);",
+    "  vec3 cyan   = vec3(0.0, 0.706, 0.902);",
+    "  vec3 ice    = vec3(0.133, 0.784, 0.898);",
+    "  vec3 col = mix(cobalt, azure, w1);",
+    "  col = mix(col, cyan, w2 * 0.65);",
+    "  col = mix(col, ice, w3 * 0.35);",
+    "  float band = smoothstep(0.15, 0.95, w1 * 0.55 + w2 * 0.45);",
+    "  float fade = smoothstep(1.05, 0.25, uv.y) * smoothstep(-0.05, 0.35, uv.y);",
+    "  float alpha = (0.05 + band * 0.20) * fade;",
+    "  gl_FragColor = vec4(col, alpha);",
+    "}"
+  ].join("\n");
+  function shader(type, src){
+    var sh = gl.createShader(type); gl.shaderSource(sh, src); gl.compileShader(sh);
+    return gl.getShaderParameter(sh, gl.COMPILE_STATUS) ? sh : null;
+  }
+  var prog = gl.createProgram();
+  var vsh = shader(gl.VERTEX_SHADER, vs), fsh = shader(gl.FRAGMENT_SHADER, fs);
+  if (!vsh || !fsh){ canvas.style.display = "none"; return; }
+  gl.attachShader(prog, vsh); gl.attachShader(prog, fsh); gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)){ canvas.style.display = "none"; return; }
+  gl.useProgram(prog);
+  var buf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+  var loc = gl.getAttribLocation(prog, "p");
+  gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  var uRes = gl.getUniformLocation(prog, "u_res"),
+      uTime = gl.getUniformLocation(prog, "u_time");
+  function resize(){
+    var w = Math.max(160, Math.min(480, Math.round(canvas.clientWidth / 3))),
+        h = Math.max(120, Math.min(360, Math.round(canvas.clientHeight / 3)));
+    if (canvas.width !== w || canvas.height !== h){
+      canvas.width = w; canvas.height = h; gl.viewport(0, 0, w, h);
+    }
+  }
+  function frame(t){
+    resize();
+    gl.uniform2f(uRes, canvas.width, canvas.height);
+    gl.uniform1f(uTime, t);
+    gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  }
+  if (shot){ frame(14); return; }
+  var running = false, rafId = null, start = performance.now();
+  function loop(now){
+    if (!running) return;
+    frame((now - start) / 1000);
+    rafId = requestAnimationFrame(loop);
+  }
+  function setRunning(on){
+    if (on && !running){ running = true; rafId = requestAnimationFrame(loop); }
+    if (!on && running){ running = false; if (rafId) cancelAnimationFrame(rafId); }
+  }
+  var visible = true;
+  if ("IntersectionObserver" in window){
+    new IntersectionObserver(function(en){
+      visible = en[0].isIntersecting;
+      setRunning(visible && !document.hidden);
+    }, {threshold: 0.02}).observe(canvas);
+  } else setRunning(true);
+  document.addEventListener("visibilitychange", function(){
+    setRunning(visible && !document.hidden);
   });
-  card.parentElement.addEventListener("pointerleave", function(){
-    card.style.transition = "transform .7s cubic-bezier(.34,1.45,.64,1)";
-    card.style.transform = "";
-  });
+  window.addEventListener("resize", function(){ if (!running) frame(14); });
 })();
 </script>
 </body>

@@ -7,234 +7,233 @@ const RESULTS = {
   "models": [
     {
       "name": "Lexicon (POS + negation)",
-      "accuracy": 0.755,
-      "macroF1": 0.7492,
-      "precision": 0.6954,
-      "recall": 0.9075,
+      "accuracy": 0.795,
+      "macroF1": 0.795,
+      "precision": 0.798,
+      "recall": 0.79,
       "note": "Transparent rule-based baseline"
     },
     {
       "name": "TF-IDF + Naive Bayes",
-      "accuracy": 0.8688,
-      "macroF1": 0.8687,
-      "precision": 0.8792,
-      "recall": 0.855,
+      "accuracy": 0.845,
+      "macroF1": 0.8449,
+      "precision": 0.8632,
+      "recall": 0.82,
       "note": "Fast classical model"
     },
     {
       "name": "LSTM + Word2Vec",
-      "accuracy": 0.8213,
-      "macroF1": 0.8205,
-      "precision": 0.8703,
-      "recall": 0.755,
+      "accuracy": 0.855,
+      "macroF1": 0.855,
+      "precision": 0.8622,
+      "recall": 0.845,
       "note": "Mean of 3 seeds"
     },
     {
       "name": "BERT-mini (fine-tuned)",
-      "accuracy": 0.7837,
-      "macroF1": 0.7837,
-      "precision": 0.7963,
-      "recall": 0.7625,
+      "accuracy": 0.8525,
+      "macroF1": 0.8522,
+      "precision": 0.8895,
+      "recall": 0.805,
       "note": "Pre-trained transformer"
     }
   ],
   "dataset": {
-    "total": 7999,
-    "imdb": 3999,
-    "yelp": 4000,
-    "train": 6399,
-    "valid": 800,
-    "test": 800
+    "total": 4000,
+    "app": 4000,
+    "train": 3200,
+    "valid": 400,
+    "test": 400
   },
   "rag": {
-    "tfidfHit5": 0.3333,
-    "embeddingHit5": 0.5333,
+    "tfidfHit5": 0.6,
+    "embeddingHit5": 0.4667,
     "abstention": 1.0,
-    "faithfulness": 0.3927
+    "faithfulness": 0.9167
   },
   "perplexity": {
-    "valid": 1774.5,
-    "test": 1727.8
+    "valid": 366.4,
+    "test": 333.9
   },
   "sampleReviews": [
     {
-      "id": "imdb_18877",
-      "source": "imdb",
+      "id": "app_pos_1553",
+      "source": "app",
       "label": "positive",
-      "text": "This episode of Twilight Zone combines a silent section (1890) with melodramatic acting and sight gags, an homage to the early Buster Keaton films. Lots of slapstick: Buster falling on a bulkhead door, falling in a puddle, running around pants-less. Silly scientist's invention of a Time Helmet, reminiscent of a Flash Gordon idea of what t\u2026"
+      "text": "Great idea I love the concept of minimal permission simple apps. Seems to be doing the job. New version\u25b6Crashes whenever the resolution change button is pressed (button between the movie camera symbol and last picture icon).\u2026"
     },
     {
-      "id": "imdb_12422",
-      "source": "imdb",
+      "id": "app_neg_1865",
+      "source": "app",
       "label": "negative",
-      "text": "Bad acting, bad lighting, bad plot!! This had the quality of a porno movie. I have seen more interesting home video of a boring wedding than this movie...it sucked big time!! Don't waste your time or money on this crap! It's amazing that they allow this kind of smut to even be released on video, it should be a crime!!\u2026"
+      "text": "New update just keeps crashing Every rime I try and edit a post or post an original with photos the app just keeps crashing. This is SO frustrating! !!!! Please fix it!!\u2026"
     },
     {
-      "id": "imdb_14455",
-      "source": "imdb",
+      "id": "app_pos_0798",
+      "source": "app",
       "label": "positive",
-      "text": "This is one of my all-time favorites. Great music and some funny bits. I laugh every time at Millie, the maid pretending to be a d\u00e9butante, holding her dainty hankie while chatting, and mindlessly polishing furniture with it as she chats. I just never can get past her French accent never being a problem as they try to pass her off as the\u2026"
+      "text": "Great app - have loads of accounts setup on there and make sure everyone I know uses it to. The only thing that would be handy on the app is a search function at the top so I can filter my accounts! Saves me having to scroll through the list to find the account I want.\u2026"
     },
     {
-      "id": "imdb_09184",
-      "source": "imdb",
+      "id": "app_neg_0989",
+      "source": "app",
       "label": "negative",
-      "text": "I actually saw this movie in the theater back in it's original release. It was painful to watch Peter Sellers embarrass himself so badly. The story was incredibly lame and difficult to follow, and the ending was ridiculous. It was just sad to see how the mighty had fallen. I won't say that I'm a huge Peter Sellers fan, but I did thoroughl\u2026"
+      "text": "Couldn't exit the app! Ads kept popping up! Had to uninstall the damn app just to stop it from running continuously. Don't like that at all.\u2026"
     },
     {
-      "id": "imdb_15119",
-      "source": "imdb",
+      "id": "app_pos_1992",
+      "source": "app",
       "label": "positive",
-      "text": "I think Lion King 1 1/2 is one of the best sequels ever as if not the best out of the three Lion King movies! In the movie Timon and Pumbaa tell us where they came from and having trouble fitting in with others such as Timon having trouble digging tunnels with other Meercats! Timon and Pumbaa journey off into finding their dream place and\u2026"
+      "text": "Wonderful app. A possible big update would be to add the images url in the CSV file.\u2026"
     },
     {
-      "id": "imdb_11827",
-      "source": "imdb",
+      "id": "app_neg_1491",
+      "source": "app",
       "label": "negative",
-      "text": "This movie was supposed to have depicted a 'ladie's man' bachelor who was ready and willing to settle down once and for all. However, I did not care for his mission to settle down, because I didn't care for his character. I don't understand what all of these beautiful women saw in him. He had absolutely no class, or charisma. He should've\u2026"
+      "text": "Wrong name it doesn't do what its name suggests I wanted an app that flashes updates and custom kernels. Pisssssh\u2026"
     },
     {
-      "id": "imdb_17546",
-      "source": "imdb",
+      "id": "app_pos_0555",
+      "source": "app",
       "label": "positive",
-      "text": "All in all a good film and better for the fact that had the film not been made the story might remain hidden to the masses. Brosnan does a good job as the native American with a hidden past and the photography is stunning. To some, this may be too whimsical, to others boring - for me it is a gentle, well-told tale and perfect for family v\u2026"
+      "text": "Simple & neat This app works neatly easy to use just like a switch i really loved it...\u2026"
     },
     {
-      "id": "imdb_12153",
-      "source": "imdb",
+      "id": "app_neg_0337",
+      "source": "app",
       "label": "negative",
-      "text": "Does anything at all happen in this movie. There are only the bizarre short scenes where I didn't know what the hell was going on so that doesn't count. This movie is sooo boring it hurts, and this is coming from a person who likes it when movies are about making movies. Confused?, well I was after watching this crap. What was Donald Suth\u2026"
+      "text": "TalkBack keeps crashing when my phone boots. This causes the volume buttons to stop controlling volume. Since this is a system app there is no easy way to completely remove it\u2026"
     },
     {
-      "id": "imdb_24021",
-      "source": "imdb",
+      "id": "app_pos_1873",
+      "source": "app",
       "label": "positive",
-      "text": "This movie, even though is about one of the most favorite topics of Mexican producers producers: the extreme life in our cities, has a funny way to put it on the screen. Four of the more important Mexican directors, of the last times, approach histories of our city framed in diverse literary sorts as it can be the farce or the satire, whi\u2026"
+      "text": "Perfect flawless! I hope this doesnt consume a lot of battery right? Hope it doesnt.\u2026"
     },
     {
-      "id": "imdb_04696",
-      "source": "imdb",
+      "id": "app_neg_1240",
+      "source": "app",
       "label": "negative",
-      "text": "Half the reviews were good so i took a chance for $10. Sure Priscilla Barnes had some sex talk but it wasn't much. The whole plot later that she may be the other actress mother & the documentary maker falling for the young woman is stretching it. Its not funny its not that raunchy its not much of anything but a waste of time. Boogie Night\u2026"
+      "text": "Battery hog I was unable to terminate a copy process midway. It kind of hanged and even after \"\"\"\"\"\"\"\"force stop\"\"\"\"\"\"\"\" kept working in the background and surprisingly depleted the battery enormously like 45\u2105 to 12\u2105 in 5 mins.\"\"\u2026"
     },
     {
-      "id": "imdb_23792",
-      "source": "imdb",
+      "id": "app_pos_1582",
+      "source": "app",
       "label": "positive",
-      "text": "Imagine being so hampered by a bureaucracy that a one man spends 8 year's of his life, and has a mental breakdown trying to solve a mass murder case virtually by himself! The murder technique is clear, but a government unwilling to admit the truth let's a monster destroy dozens of lives. When I think my job is stressful, I merely remember\u2026"
+      "text": "Great mail app... except it does not let you know about login failures.. it just pretends that everything is OK\u2026"
     },
     {
-      "id": "imdb_07684",
-      "source": "imdb",
+      "id": "app_neg_0341",
+      "source": "app",
       "label": "negative",
-      "text": "\"The Secretary\" is one of those cheesy, cliched, \"thrillers\" that one is subjected to watching on a Sunday afternoon, when there is virtually nothing else on. While the plot (a demented woman becomes jealous of all who succeed over her in the office and decides to do whatever she can to stop them) may be one of a kind, I recognized countl\u2026"
+      "text": "I cant login I recently started blogging and this app refuses to let me sign in. I've changed my password like 8 times.\u2026"
     },
     {
-      "id": "yelp_pos_0534",
-      "source": "yelp",
+      "id": "app_pos_0803",
+      "source": "app",
       "label": "positive",
-      "text": "3.5 Stars\\n\\nChristos is a sort of charmingly run-down sort of place, particularly given that many of the other offerings in the Cultural District are pretty new joints. The food is better than average. Having just eaten at DC's supposedly cheapest and best Greek restaurant the week I was in Pittsburgh, I found the food to be more authent\u2026"
+      "text": "Very functional. Decent UI. Simple and prettier than my last podcatcher with more features.\u2026"
     },
     {
-      "id": "yelp_neg_0301",
-      "source": "yelp",
+      "id": "app_neg_0592",
+      "source": "app",
       "label": "negative",
-      "text": "Average food. You can tell they use cheap steak and lobster. The sauces are not good and they are constantly rushing you. I literally had my soup and salad delivered within 30 seconds of each other. Then the chef comes out to rush us. The server is stuck constantly refilling tiny glasses and trying to rush us so we have room for hot food\u2026"
+      "text": "Great......but I give this one star because although most of the games played fine there are a few that need a keyboard to play fully and sadly this version doesn't have a keyboard feature so until it does my rating will stay the same\u2026"
     },
     {
-      "id": "yelp_pos_1207",
-      "source": "yelp",
+      "id": "app_pos_0414",
+      "source": "app",
       "label": "positive",
-      "text": "I came here just before a Pirates game so it was extremely busy. As a result I sat at the bar. I ordered the Pacific Salmon salad and it was absolutely delicious. The service was very friendly and attentive. The price seemed reasonable. My only issues were that there were some left over plates of food nearby that were waiting to be taken\u2026"
+      "text": "It's very fast and easy to use. Search with Google is not working. It redirects to Google home page.\u2026"
     },
     {
-      "id": "yelp_neg_1986",
-      "source": "yelp",
+      "id": "app_neg_0428",
+      "source": "app",
       "label": "negative",
-      "text": "I have always enjoyed the food at Aquavina, so it's a shame that the lunch service is so horrible. \\n\\nI have had several bad experiences (we just kept giving it another chance for whatever reason). Here's the worst: I, along with a few friends, arrived there to have lunch on a work day. Eventually, the hostess returned to the front of th\u2026"
+      "text": "This dumb app does not help in any way! Stops me from loading free apps cuz of too much MBS .nothing goes faster. It is a pain to have.\u2026"
     },
     {
-      "id": "yelp_pos_0071",
-      "source": "yelp",
+      "id": "app_pos_1117",
+      "source": "app",
       "label": "positive",
-      "text": "Best bagels in Pittsburgh. It reminds me of the bagel shops I grew up with on Long Island. \\n\\nThe bagels are appropriately chewy, and they have got a great selection. I have had a bunch of different types (salt, everything, sesame) and they were all delicious. They also have a selection of desserts and other foods.\u2026"
+      "text": "Amazing this is better than Corner Fly because it's more stable. Has not that many bugs like the Corner Fly one! But this is the best one... Keep it up guys!\u2026"
     },
     {
-      "id": "yelp_neg_0859",
-      "source": "yelp",
+      "id": "app_neg_1836",
+      "source": "app",
       "label": "negative",
-      "text": "I *used* to think Donatelli's was a great place--they are incredibly cheap, the premade foods like crab raviolis are delicious, and they have awesome chocolate covered pretzels and biscotti.\\nThen I saw one of the deli members drop meat on the floor, pick it up, and stick it right back in the case! Also, a whole tray of meatballs and sauc\u2026"
+      "text": "Withdrawing my 5 stars Because this app has a serious bug. The delete button on sms notification doesn't delete messages or some messages. But that is actually I want this program to do ;delete messages after reading them. Emailed the developer but no news. Samsung galaxy s4 mini GT-I9192 android 4.2.2\u2026"
     },
     {
-      "id": "yelp_pos_1444",
-      "source": "yelp",
+      "id": "app_pos_1537",
+      "source": "app",
       "label": "positive",
-      "text": "There are two locations, one just off Walnut Street in Shadyside and one on Craig Street in north Oakland. The hours are quite limited, but I like the French neighborhood cafe vibe. \\nThe crepes and coffee are really good, and they have a great selection of French tea. The place is quite hectic, however. As everyone said, wait in line to\u2026"
+      "text": "A great way to stay on task in the new year! Nice design and ad free is a big help :)\u2026"
     },
     {
-      "id": "yelp_neg_0470",
-      "source": "yelp",
+      "id": "app_neg_0700",
+      "source": "app",
       "label": "negative",
-      "text": "Very rude and unprofessional guy! Not willing to work out anything with the customer. Very short on the phone. I called for some appliance repair... Called back after almost a week and flat out said he was booked for over a week. He did not even offer to make an appointment after his busy time. Would not recommend this company to anyone.\u2026"
+      "text": "Not fun The only thing this game has going for it is the huge variety of weaponry you can use allowing sadly for you to realize the only good way to fight is to minmax your numbers in one of two or three general styles. The story has some tension but immersion is too broken by stupid plot diversions and level grinding and the game's outri\u2026"
     },
     {
-      "id": "yelp_pos_1278",
-      "source": "yelp",
+      "id": "app_pos_0599",
+      "source": "app",
       "label": "positive",
-      "text": "First visit to Thai Cuisine (interesting name, no?) and first visit to Pittsburgh, so that should set up this review nicely. Context is, of course, that I expected very little from this town, yet I have been completely surprised. #1 - faux meat on a menu is a huge plus for me, I just love it, and I do not care to hear comments like \\\"\"if\u2026"
+      "text": "Funtastic! Love it! It even works offline. Wont do searches offline but hey least ya can identify whatz out there in real time.\u2026"
     },
     {
-      "id": "yelp_neg_1868",
-      "source": "yelp",
+      "id": "app_neg_1619",
+      "source": "app",
       "label": "negative",
-      "text": "I often have lunch at the nearby Point Brugge Cafe, but I decided to give Pino's a try today for a change of pace. Bad idea. My lady friend and I started with a pair of appetizers: greens & beans and \\\"\"Italian frites.\\\"\" The latter, which the menu described as \\\"\"fresh cut, twice cooked, fresh herbs & roasted garlic,\\\"\" were basically ju\u2026"
+      "text": "Maps Render Slowly This app is great except the rendering of offline tiles is painfully slow and the interface is very cluttered.\u2026"
     },
     {
-      "id": "yelp_pos_0952",
-      "source": "yelp",
+      "id": "app_pos_1116",
+      "source": "app",
       "label": "positive",
-      "text": "This might be the lesser of all the evils in Champaign, in terms of bars.\\n\\n$2 wells on a Friday, no cover for 21+, friendly bartenders and door guys, a pretty large inside with the unique loft overlooking the whole place, I have to say I was pleasantly surprised.\\n\\nThe crowd here is mostly older than what you would get at Red Lion or K\u2026"
+      "text": "Five *s This is the only app of its kind. There are many budgeting apps but this is the only one that very simply does one thing. No connection to your bank accounts no dropbox sync no default list of 150 spending categories. You put money into an envelope you take money out of the envelope when it's spent. Plain. And. Simple. And it look\u2026"
     },
     {
-      "id": "yelp_neg_0231",
-      "source": "yelp",
+      "id": "app_neg_1053",
+      "source": "app",
       "label": "negative",
-      "text": "I have had a lot of bad experiences at this store. The employees have been rude so much that I just expect them to roll there eyes when I get deli meat. Lines are long, and there's always a crowd of people hanging out front begging for money, cigarettes, or trying to sell their food stamps. \\n\\nI have filed a complaint with corporate abou\u2026"
+      "text": "Not loving it I thought I could sync multiple devices since I carry different ones at times but when I export and try to import I get an error about not recognizing the file as importable. Guess I need to find something else.\u2026"
     }
   ],
   "qaExamples": [
     {
-      "question": "What do reviewers praise about the acting performances?",
-      "answer": "[PERSON], [PERPART]",
+      "question": "What do reviewers praise about how easy the app is to use?",
+      "answer": "[app_pos_0636]",
       "citations": [
-        "imdb_01499",
-        "imdb_16958",
-        "imdb_00063"
+        "app_pos_0636",
+        "app_pos_0741",
+        "app_pos_0900"
       ],
       "abstained": false
     },
     {
-      "question": "What do reviewers praise about the food?",
-      "answer": "[1].",
+      "question": "What complaints do reviewers make about crashes?",
+      "answer": "[app_neg_1458]",
       "citations": [
-        "imdb_23180",
-        "yelp_pos_0903",
-        "imdb_24735"
+        "app_neg_1458",
+        "app_pos_0572",
+        "app_neg_1972"
       ],
       "abstained": false
     },
     {
-      "question": "What complaints do reviewers make about the service?",
-      "answer": "They are rude and rude.",
+      "question": "Why do reviewers complain after an update?",
+      "answer": "[app_pos_0572]",
       "citations": [
-        "yelp_neg_1764",
-        "yelp_pos_0812",
-        "yelp_pos_1260"
+        "app_pos_1889",
+        "app_pos_0572",
+        "app_neg_1215"
       ],
       "abstained": false
     },
     {
-      "question": "How much money did this film earn at the box office in Pakistan in 2026?",
+      "question": "Where does the app company's CEO live?",
       "answer": "I don't have enough evidence in the indexed reviews to answer that.",
       "citations": [],
       "abstained": true
