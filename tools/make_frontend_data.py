@@ -1,6 +1,6 @@
 """Overwrite frontend/data.js with REAL results from outputs/results.json.
-Sample reviews: 24 short excerpts from the indexed training split (12 IMDb +
-12 Yelp), chosen for topical variety so the RAG demo retrieves in both domains.
+Sample reviews: 24 short excerpts from the indexed training split, chosen
+for topical variety across app aspects (crashes, ads, updates, features).
 """
 import json, os, re
 import pandas as pd
@@ -9,24 +9,21 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 res = json.load(open(os.path.join(ROOT, "outputs", "results.json")))
 answers = {a["question_id"]: a for a in json.load(open(os.path.join(ROOT, "outputs", "answers.json")))}
 qa = json.load(open(os.path.join(ROOT, "outputs", "qa_eval.json")))
-imdb = pd.read_csv(os.path.join(ROOT, "data", "reviews_cache.csv"))
-imdb["source"] = "imdb"
-yelp = pd.read_csv(os.path.join(ROOT, "data", "yelp_clean.csv"))
-yelp["source"] = "yelp"
-cache = pd.concat([imdb, yelp], ignore_index=True)
+cache = pd.read_csv(os.path.join(ROOT, "data", "app_reviews_clean.csv"))
+cache["source"] = "app"
 splits = pd.read_csv(os.path.join(ROOT, "outputs", "split_ids.csv"))
 train_ids = set(splits[splits.split == "train"].review_id)
 train = cache[cache.review_id.isin(train_ids)]
 
-topics = {"imdb": ["acting", "ending", "music", "boring", "funny", "plot"],
-          "yelp": ["food", "service", "delicious", "rude", "price", "dirty"]}
+topics = {"app": ["crash", "ads", "update", "easy", "battery", "login",
+                  "feature", "fast", "bug", "design", "offline", "sync"]}
 picked, seen = [], set()
 for source, source_topics in topics.items():
     for topic in source_topics:
         for label in (1, 0):
             cand = train[(train.source == source) & (train.label == label) &
                          train.text.str.lower().str.contains(topic) &
-                         (train.text.str.len() > 300) & (train.text.str.len() < 1400)]
+                         (train.text.str.len() > 80) & (train.text.str.len() < 700)]
             for row in cand.itertuples():
                 if row.review_id not in seen:
                     seen.add(row.review_id)
@@ -52,8 +49,7 @@ data = {
         model("BERT-mini (fine-tuned)", "transformer", "Pre-trained transformer"),
     ],
     "dataset": {"total": res["dataset"]["subset"],
-                "imdb": res["dataset"]["sources"]["imdb"],
-                "yelp": res["dataset"]["sources"]["yelp"],
+                "app": res["dataset"]["sources"]["app"],
                 "train": res["dataset"]["splits"]["train"]["n"],
                 "valid": res["dataset"]["splits"]["valid"]["n"],
                 "test": res["dataset"]["splits"]["test"]["n"]},

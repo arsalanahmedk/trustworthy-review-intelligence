@@ -1,151 +1,151 @@
 [
   {
     "question_id": "q01",
-    "answer": "[PERSON], [PERPART]",
+    "answer": "[app_pos_0636]",
     "cited_review_ids": [
-      "imdb_01499",
-      "imdb_16958",
-      "imdb_00063"
+      "app_pos_0636",
+      "app_pos_0741",
+      "app_pos_0900"
     ],
     "abstained": false
   },
   {
     "question_id": "q02",
-    "answer": "This is a great movie.",
+    "answer": "It's a simple and straightforward app that backs up your contacts and messages to your gmail account. It works. [app_neg_0149] Does what it says it does but only in the barest of terms",
     "cited_review_ids": [
-      "yelp_neg_0805",
-      "imdb_12987",
-      "yelp_pos_1660"
+      "app_neg_0547",
+      "app_pos_0149",
+      "app_neg_1486"
     ],
     "abstained": false
   },
   {
     "question_id": "q03",
-    "answer": "tacked-on",
+    "answer": "[app_pos_0100]",
     "cited_review_ids": [
-      "imdb_09466",
-      "imdb_17926",
-      "imdb_03843"
+      "app_pos_0302",
+      "app_pos_0288",
+      "app_pos_0100"
     ],
     "abstained": false
   },
   {
     "question_id": "q04",
-    "answer": "This is a sexy comedy that is slapstick and sluggish.",
+    "answer": "Good",
     "cited_review_ids": [
-      "imdb_09699",
-      "imdb_12987",
-      "yelp_neg_0805"
+      "app_pos_0264",
+      "app_pos_1260",
+      "app_pos_0572"
     ],
     "abstained": false
   },
   {
     "question_id": "q05",
-    "answer": "The pacing was very slow.",
+    "answer": "[app_pos_0432] Useful",
     "cited_review_ids": [
-      "yelp_neg_1764",
-      "yelp_pos_0812",
-      "yelp_pos_1260"
+      "app_pos_0432",
+      "app_pos_1513",
+      "app_pos_1813"
     ],
     "abstained": false
   },
   {
     "question_id": "q06",
-    "answer": "a).",
+    "answer": "[app_pos_0572]",
     "cited_review_ids": [
-      "imdb_14428",
-      "imdb_11368",
-      "yelp_neg_0348"
+      "app_pos_0572",
+      "app_neg_1005",
+      "app_pos_1109"
     ],
     "abstained": false
   },
   {
     "question_id": "q07",
-    "answer": "Because they are a bunch of people who are not interested in the movie.",
+    "answer": "[app_pos_1113]",
     "cited_review_ids": [
-      "yelp_neg_1402",
-      "imdb_12487",
-      "imdb_07709"
+      "app_pos_1113",
+      "app_pos_0496",
+      "app_pos_1772"
     ],
     "abstained": false
   },
   {
     "question_id": "q08",
-    "answer": "[1].",
+    "answer": "[app_neg_1458]",
     "cited_review_ids": [
-      "imdb_23180",
-      "yelp_pos_0903",
-      "imdb_24735"
+      "app_neg_1458",
+      "app_pos_0572",
+      "app_neg_1972"
     ],
     "abstained": false
   },
   {
     "question_id": "q09",
-    "answer": "The service was excellent. The service from the staff was excellent",
+    "answer": "[PERSON] 6 gw tambahiin",
     "cited_review_ids": [
-      "yelp_pos_1337",
-      "yelp_neg_0223",
-      "yelp_neg_1800"
+      "app_pos_0623",
+      "app_pos_0572",
+      "app_pos_1952"
     ],
     "abstained": false
   },
   {
     "question_id": "q10",
-    "answer": "[yelp_pos_0658] Charming place! Plenty of fountains and garden decor. [yellowp_p_0386] This place gets a 4 star based on the decor itself. There is",
+    "answer": "[app_neg_1577] How to log in to Google account? [apps_n_egs_1574]",
     "cited_review_ids": [
-      "yelp_pos_0658",
-      "yelp_pos_0386",
-      "yelp_pos_1835"
+      "app_neg_1577",
+      "app_neg_0842",
+      "app_neg_1847"
     ],
     "abstained": false
   },
   {
     "question_id": "q11",
-    "answer": "The prices are very reasonable.",
+    "answer": "[ii]",
     "cited_review_ids": [
-      "imdb_12987",
-      "yelp_neg_0805",
-      "yelp_pos_1660"
+      "app_neg_1251",
+      "app_pos_0932",
+      "app_pos_1918"
     ],
     "abstained": false
   },
   {
     "question_id": "q12",
-    "answer": "They are rude and rude.",
+    "answer": "[app_pos_0572]",
     "cited_review_ids": [
-      "yelp_neg_1764",
-      "yelp_pos_0812",
-      "yelp_pos_1260"
+      "app_pos_1889",
+      "app_pos_0572",
+      "app_neg_1215"
     ],
     "abstained": false
   },
   {
     "question_id": "q13",
-    "answer": "[ii]",
+    "answer": "[PERSON]",
     "cited_review_ids": [
-      "yelp_pos_0921",
-      "yelp_neg_1889",
-      "yelp_neg_0261"
+      "app_neg_0052",
+      "app_pos_1049",
+      "app_neg_1950"
     ],
     "abstained": false
   },
   {
     "question_id": "q14",
-    "answer": "a pig bucket of BK",
+    "answer": "lag",
     "cited_review_ids": [
-      "yelp_neg_1231",
-      "imdb_12987",
-      "yelp_neg_0805"
+      "app_neg_1993",
+      "app_neg_1571",
+      "app_neg_1083"
     ],
     "abstained": false
   },
   {
     "question_id": "q15",
-    "answer": "They are not satisfied with the service.",
+    "answer": "[app_neg_1507]",
     "cited_review_ids": [
-      "yelp_neg_0880",
-      "yelp_neg_0190",
-      "yelp_neg_0172"
+      "app_neg_1529",
+      "app_neg_1507",
+      "app_neg_1655"
     ],
     "abstained": false
   },

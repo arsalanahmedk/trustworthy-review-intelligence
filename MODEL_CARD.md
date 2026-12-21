@@ -1,30 +1,30 @@
 # Model Card — Trustworthy Review Intelligence
 
-- **System:** 4 sentiment classifiers + RAG QA over IMDb + Yelp reviews (COMP-441 CCP)
-- **Intended use:** aggregate sentiment and aspect-level Q&A over movie and
-  business reviews for analysts; teaching/demo. Human reviewer stays in the loop.
+- **System:** 4 sentiment classifiers + RAG QA over mobile app reviews (COMP-441 CCP)
+- **Intended use:** aggregate sentiment and aspect-level Q&A over mobile app
+  reviews for app teams; teaching/demo. Human reviewer stays in the loop.
 - **Not intended for:** scoring people/groups; automated moderation without
   human review; non-English or other domains without re-evaluation.
-- **Training data:** IMDb (Maas et al. 2011) via `stanfordnlp/imdb`
-  (3,999) + Yelp (Zhang et al. 2015) via
-  `fancyzhx/yelp_polarity` (4,000);
-  7,999 combined; splits
-  6399/800/800,
+- **Training data:** Google Play mobile app reviews, AppReviews corpus
+  (Ciurumelea et al. 2017, SEAL UZH) via `sealuzh/app_reviews`;
+  4,000 balanced (1-2 stars negative, 4-5 positive);
+  no licence stated on the dataset card, raw text not redistributed; splits
+  3200/400/400,
   seed 42. Raw text not redistributed.
 - **Models:** lexicon (POS+negation); TF-IDF+NB; BiLSTM+Word2Vec (3 seeds);
   `prajjwal1/bert-mini` fine-tuned; `google/flan-t5-small` generator;
   TF-IDF + embedding retrievers.
-- **Test macro-F1:** Lexicon (POS+negation) 0.749; TF-IDF + Naive Bayes 0.869; LSTM + Word2Vec 0.820; BERT-mini (fine-tuned) 0.784
-- **RAG:** hit-rate@5 TF-IDF 0.33, embedding
-  0.53; abstention on unanswerable
+- **Test macro-F1:** Lexicon (POS+negation) 0.795; TF-IDF + Naive Bayes 0.845; LSTM + Word2Vec 0.855; BERT-mini (fine-tuned) 0.852
+- **RAG:** hit-rate@5 TF-IDF 0.60, embedding
+  0.47; abstention on unanswerable
   100%; faithfulness
-  0.39.
+  0.92.
 - **Bias/slices:** identity-term deltas in report Section 7; weaker slices:
   negation, mixed sentiment, very long reviews.
 - **Privacy:** filter caught 19/20 planted identifiers;
   residual risk from unrecognised name formats.
-- **Limitations:** binary labels; English only; 7,999-review
-  two-domain subset;
+- **Limitations:** binary labels; English only; 4,000-review
+  single-corpus subset;
   transformer single seed; LSTM 128-token truncation; generator answers must
   be citation-checked.
 - **Recommended deployment:** shadow mode with human review; monitor slice

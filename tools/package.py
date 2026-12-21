@@ -9,15 +9,15 @@ NAMES = {"lexicon": "Lexicon (POS+negation)", "tfidf_nb": "TF-IDF + Naive Bayes"
          "lstm": "LSTM + Word2Vec", "transformer": "BERT-mini (fine-tuned)"}
 card = f"""# Model Card — Trustworthy Review Intelligence
 
-- **System:** 4 sentiment classifiers + RAG QA over IMDb + Yelp reviews (COMP-441 CCP)
-- **Intended use:** aggregate sentiment and aspect-level Q&A over movie and
-  business reviews for analysts; teaching/demo. Human reviewer stays in the loop.
+- **System:** 4 sentiment classifiers + RAG QA over mobile app reviews (COMP-441 CCP)
+- **Intended use:** aggregate sentiment and aspect-level Q&A over mobile app
+  reviews for app teams; teaching/demo. Human reviewer stays in the loop.
 - **Not intended for:** scoring people/groups; automated moderation without
   human review; non-English or other domains without re-evaluation.
-- **Training data:** IMDb (Maas et al. 2011) via `stanfordnlp/imdb`
-  ({R['dataset']['sources']['imdb']:,}) + Yelp (Zhang et al. 2015) via
-  `fancyzhx/yelp_polarity` ({R['dataset']['sources']['yelp']:,});
-  {R['dataset']['subset']:,} combined; splits
+- **Training data:** Google Play mobile app reviews, AppReviews corpus
+  (Ciurumelea et al. 2017, SEAL UZH) via `sealuzh/app_reviews`;
+  {R['dataset']['subset']:,} balanced (1-2 stars negative, 4-5 positive);
+  no licence stated on the dataset card, raw text not redistributed; splits
   {R['dataset']['splits']['train']['n']}/{R['dataset']['splits']['valid']['n']}/{R['dataset']['splits']['test']['n']},
   seed 42. Raw text not redistributed.
 - **Models:** lexicon (POS+negation); TF-IDF+NB; BiLSTM+Word2Vec (3 seeds);
@@ -33,7 +33,7 @@ card = f"""# Model Card — Trustworthy Review Intelligence
 - **Privacy:** filter caught {pv['caught']}/{pv['planted']} planted identifiers;
   residual risk from unrecognised name formats.
 - **Limitations:** binary labels; English only; {R['dataset']['subset']:,}-review
-  two-domain subset;
+  single-corpus subset;
   transformer single seed; LSTM 128-token truncation; generator answers must
   be citation-checked.
 - **Recommended deployment:** shadow mode with human review; monitor slice

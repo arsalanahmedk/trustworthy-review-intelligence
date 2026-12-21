@@ -1,10 +1,11 @@
 """Trustworthy Review Intelligence — backend API.
 
-Serves the exact model from the CCP pipeline: TF-IDF (1,2)-grams +
-Multinomial Naive Bayes (alpha=1.0) trained on the 6,399-review training
-split of the combined IMDb+Yelp corpus (test accuracy 86.88%), RAG
-retrieval over those same training reviews with citations and abstention,
-and the regex privacy filter. Artifacts are plain numpy/json exported by
+Serves the exact model from the CCP pipeline: TF-IDF + Multinomial Naive
+Bayes trained on the 3,200-review training split of the balanced Google
+Play mobile-app-review corpus (4,000 reviews), RAG retrieval over those
+same training reviews with citations and abstention, and the regex
+privacy filter. Model metadata (configuration, corpus, test accuracy) is
+read from artifacts/meta.json, written by train_artifacts.py. Artifacts are plain numpy/json exported by
 train_artifacts.py — no pickle, no scikit-learn at runtime.
 
 Endpoints:
@@ -23,7 +24,7 @@ import numpy as np
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from nltk.stem import PorterStemmer
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 ART = os.path.join(os.path.dirname(os.path.abspath(__file__)), "artifacts")
 
@@ -62,6 +63,8 @@ RAG_INDICES, RAG_INDPTR, RAG_DATA = _r["indices"], _r["indptr"], _r["data"]
 RAG_SHAPE = tuple(_r["shape"].tolist())
 with open(os.path.join(ART, "train_reviews.json")) as f:
     REVIEWS = json.load(f)
+with open(os.path.join(ART, "meta.json")) as f:
+    META = json.load(f)
 
 
 def tfidf_vector(tokens):
@@ -166,20 +169,20 @@ app.add_middleware(
 
 
 class TextIn(BaseModel):
-    text: str
+    text: str = Field(max_length=5000)
 
 
 class AskIn(BaseModel):
-    question: str
+    question: str = Field(max_length=1000)
 
 
 @app.get("/api/health")
 def health():
     return {
         "status": "ok",
-        "model": "TF-IDF (1,2)-grams + Multinomial Naive Bayes (alpha=1.0)",
-        "corpus": "IMDb 3,999 + Yelp 4,000 = 7,999 reviews; trained on 6,399",
-        "test_accuracy": 0.8688,
+        "model": META["model"],
+        "corpus": META["corpus"],
+        "test_accuracy": META["test_accuracy"],
     }
 
 
@@ -228,7 +231,8 @@ def sentiment(body: TextIn):
 # (same intent guardrail idea as the pipeline's abstention design)
 GUARDRAIL = re.compile(
     r"\b(password|wi-?fi|phone number|email address|home address|"
-    r"credit card|ticket price|opening hours|how much does it cost)\b",
+    r"credit card|ticket price|opening hours|how much does it cost|"
+    r"revenue|earnings|ceo|founder|developer'?s personal)\b",
     re.IGNORECASE,
 )
 ABSTAIN_THRESHOLD = 0.08  # pipeline tuning threshold (src/tri.py run_rag)
@@ -262,7 +266,7 @@ def ask(body: AskIn):
                        "to answer that. Rather than invent an answer, the "
                        "system abstains."),
             "retrieved": retrieved,
-            "engine": "backend TF-IDF retrieval over 6,399 training reviews",
+            "engine": f"backend TF-IDF retrieval over {META['train_reviews']:,} training reviews",
         }
     top = retrieved[:3]
     pos = sum(1 for r in top if r["label"] == "positive")
@@ -276,7 +280,7 @@ def ask(body: AskIn):
         "abstained": False,
         "answer": f"Reviewers are {mood} on this. {quotes}",
         "retrieved": retrieved,
-        "engine": "backend TF-IDF retrieval over 6,399 training reviews",
+        "engine": f"backend TF-IDF retrieval over {META['train_reviews']:,} training reviews",
     }
 
 

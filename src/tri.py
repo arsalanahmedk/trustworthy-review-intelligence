@@ -2,10 +2,12 @@
 
 Stages are plain functions taking/returning a context dict so the Jupyter
 notebook and run_all.py execute exactly the same code path.
-Dataset: a combined two-domain review corpus — IMDb movie reviews
-(Maas et al. 2011) via Hugging Face `stanfordnlp/imdb` plus Yelp business
-reviews (Zhang et al. 2015) via Hugging Face `fancyzhx/yelp_polarity`,
-~4,000 balanced reviews per source, 7,999 after de-duplication.
+Dataset: mobile app reviews from Google Play — the AppReviews corpus
+(Ciurumelea et al. 2017, SEAL, University of Zurich; Hugging Face mirror
+`sealuzh/app_reviews`): 288,065 user reviews with 1-5 star ratings for 395
+Android apps. This project samples a balanced 4,000-review subset
+(1-2 stars = negative, 4-5 stars = positive, 3-star dropped). No licence is
+stated on the dataset card, so raw review text is not redistributed.
 Raw review text is never written into the submission ZIP; it is downloaded
 at run time and cached only locally under data/ (excluded from the ZIP).
 """
@@ -44,104 +46,62 @@ def _clean_hash(text):
     return hashlib.md5(t.encode()).hexdigest()
 
 
-def _load_imdb(n_total, seed):
-    """IMDb subset: balanced sample from the official train split, then the
-    same cleaning/de-duplication applied to Yelp (drops 1 exact duplicate
-    pair that raw-text hashing at sampling time misses -> 3,999 reviews)."""
-    cache = os.path.join(DATA, "reviews_cache.csv")
+def _load_app_reviews(n_total, seed):
+    """Balanced mobile-app review subset from sealuzh/app_reviews.
+
+    Label scheme: 1-2 stars = negative, 4-5 stars = positive, 3-star
+    (neutral) reviews dropped. Filters, applied identically to both
+    classes before sampling: minimum 50 characters, at least 90% ASCII
+    characters (English-language filter; the corpus contains some
+    non-English reviews), exact-duplicate removal by cleaned-text hash.
+    Balanced sample of n_total/2 per class, shuffled with the fixed seed.
+    """
+    cache = os.path.join(DATA, "app_reviews_clean.csv")
     if os.path.exists(cache):
         df = pd.read_csv(cache)
         if len(df) == n_total:
-            print(f"Loaded cached IMDb subset: {len(df)} reviews")
-            df["source"] = "imdb"
+            print(f"Loaded cached app-review subset: {len(df)} reviews")
+            df["source"] = "app"
             return df
     from datasets import load_dataset
-    ds = load_dataset("stanfordnlp/imdb", split="train")
-    rows, seen = [], set()
-    for i, ex in enumerate(ds):
-        text = ex["text"].strip()
-        h = hashlib.md5(re.sub(r"\s+", " ", text.lower()).encode()).hexdigest()
-        if h in seen or len(text) < 50:
-            continue
-        seen.add(h)
-        rows.append({"review_id": f"imdb_{i:05d}", "text": text, "label": int(ex["label"])})
-    df = pd.DataFrame(rows)
-    per = n_total // 2
-    parts = [g.sample(n=per, random_state=seed) for _, g in df.groupby("label")]
-    sub = pd.concat(parts).sample(frac=1.0, random_state=seed).reset_index(drop=True)
-    sub.to_csv(cache, index=False)
-    print(f"IMDb train pool after dedup: {len(df)}; sampled subset: {len(sub)} "
-          f"({(sub.label==1).sum()} positive / {(sub.label==0).sum()} negative)")
-    sub["source"] = "imdb"
-    return sub
-
-
-def _load_yelp(n_total, seed, imdb_hashes):
-    """Yelp polarity subset: balanced sample from the train split.
-    Label semantics verified from the dataset card: class 1 = negative
-    (1-2 stars), class 2 = positive (3-4 stars); dataset label index
-    0 -> negative, 1 -> positive. Same cleaning as IMDb, plus
-    cross-source de-duplication against the IMDb hashes."""
-    cache = os.path.join(DATA, "yelp_clean.csv")
-    if os.path.exists(cache):
-        df = pd.read_csv(cache)
-        if len(df) == n_total:
-            print(f"Loaded cached Yelp subset: {len(df)} reviews")
-            df["source"] = "yelp"
-            return df
-    from datasets import load_dataset
-    ds = load_dataset("fancyzhx/yelp_polarity", split="train", streaming=True)
-    ds = ds.shuffle(seed=seed, buffer_size=10000)
-    per = n_total // 2
-    pool = {0: [], 1: []}          # candidate pool with headroom for cleaning
-    for ex in ds:
-        lab = int(ex["label"])      # 0 = negative, 1 = positive (card-verified)
-        if len(pool[lab]) < per + 1000:
-            pool[lab].append(ex["text"].strip())
-        if all(len(v) >= per + 1000 for v in pool.values()):
-            break
-    rows, seen = [], set(imdb_hashes)
-    for lab in (1, 0):
-        kept = 0
-        for text in pool[lab]:
-            if kept >= per:
-                break
-            if len(text) < 50:
-                continue
-            h = _clean_hash(text)
-            if h in seen:
-                continue
-            seen.add(h)
-            rows.append({"review_id": f"yelp_{'pos' if lab else 'neg'}_{kept:04d}",
-                         "text": text, "label": lab, "source": "yelp"})
-            kept += 1
-    df = pd.DataFrame(rows).sample(frac=1.0, random_state=seed).reset_index(drop=True)
-    df.drop(columns=["source"]).to_csv(cache, index=False)
-    print(f"Yelp subset: {len(df)} reviews "
+    ds = load_dataset("sealuzh/app_reviews", split="train")
+    df = ds.to_pandas()
+    df["text"] = df.review.astype(str).str.strip()
+    df = df[df.star.isin([1, 2, 4, 5])].copy()
+    df["label"] = (df.star >= 4).astype(int)
+    df = df[df.text.str.len() >= 50]
+    df = df[df.text.apply(
+        lambda t: sum(c.isascii() for c in t) / max(len(t), 1) >= 0.90)]
+    before = len(df)
+    df = df[~df.text.apply(_clean_hash).duplicated(keep="first")]
+    print(f"App-review pool: {before} after length/language filters, "
+          f"{len(df)} after de-duplication "
           f"({(df.label==1).sum()} positive / {(df.label==0).sum()} negative)")
-    return df
+    per = n_total // 2
+    parts = []
+    for lab in (1, 0):
+        sub = df[df.label == lab].sample(n=per, random_state=seed).copy()
+        sub = sub.reset_index(drop=True)
+        sub["review_id"] = [f"app_{'pos' if lab else 'neg'}_{i:04d}"
+                            for i in range(len(sub))]
+        parts.append(sub)
+    out = pd.concat(parts).sample(frac=1.0, random_state=seed).reset_index(drop=True)
+    out = out[["review_id", "text", "label", "star", "package_name"]]
+    out.to_csv(cache, index=False)
+    print(f"App-review subset: {len(out)} reviews "
+          f"({(out.label==1).sum()} positive / {(out.label==0).sum()} negative), "
+          f"{out.package_name.nunique()} distinct apps")
+    out["source"] = "app"
+    return out
 
 
-def load_data(n_per_source=4000, seed=SEED):
-    """Combined two-domain corpus: IMDb + Yelp, cleaned identically,
-    de-duplicated within and across sources, stratified 80:10:10 split
-    (stratified by source+label so every split contains both domains)."""
-    imdb = _load_imdb(n_per_source, seed)
-    before = len(imdb)
-    imdb = imdb[~imdb.text.apply(_clean_hash).duplicated(keep="first")]
-    imdb = imdb.reset_index(drop=True)
-    print(f"IMDb after cleaned-text de-duplication: {len(imdb)} "
-          f"({before - len(imdb)} exact duplicate dropped)")
-    yelp = _load_yelp(n_per_source, seed, set(imdb.text.apply(_clean_hash)))
-    # Each source subset was already shuffled with the fixed seed at sampling
-    # time; the stratified split shuffles internally, so no extra shuffle here
-    # (keeps split membership reproducible and comparable to the original
-    # single-corpus procedure).
-    df = pd.concat([imdb, yelp], ignore_index=True)
+def load_data(n_total=4000, seed=SEED):
+    """One corpus, per the CCP spec: 4,000 balanced Google Play mobile app
+    reviews, stratified 80:10:10 split by label."""
+    df = _load_app_reviews(n_total, seed)
     assert df.review_id.is_unique
-    print(f"Combined corpus: {len(df)} reviews "
-          f"({(df.source=='imdb').sum()} IMDb / {(df.source=='yelp').sum()} Yelp; "
-          f"{(df.label==1).sum()} positive / {(df.label==0).sum()} negative)")
+    print(f"Corpus: {len(df)} mobile app reviews "
+          f"({(df.label==1).sum()} positive / {(df.label==0).sum()} negative)")
     return _split(df, seed)
 
 
@@ -161,8 +121,7 @@ def _split(df, seed):
         os.path.join(OUT, "split_ids.csv"), index=False)
     for name, part in splits.items():
         print(f"{name}: {len(part)} reviews "
-              f"({(part.label==1).sum()} pos / {(part.label==0).sum()} neg; "
-              f"{(part.source=='imdb').sum()} IMDb / {(part.source=='yelp').sum()} Yelp), "
+              f"({(part.label==1).sum()} pos / {(part.label==0).sum()} neg), "
               f"mean words {part.text.str.split().str.len().mean():.0f}")
     return splits
 
@@ -238,7 +197,9 @@ superbly 2.5 beautifully 2.5 flawless 2.5 gem 2 classic 1.5 winner 2 success 2 s
 satisfying 2 rewarding 2 praise 1.5 praised 1.5 convincing 1.5 believable 1.5 realistic 1
 pleasure 2 pleasant 1.5 glad 1.5 happy 1.5 superbly 2.5 exceptional 2.5 remarkable 2.5
 delicious 2.5 tasty 2 yummy 2 flavorful 2 friendly 2 attentive 2 welcoming 2 cozy 1.5
-affordable 1.5 generous 1.5 professional 1.5 efficient 1.5 prompt 1 spotless 2 fresh 1.5""", +1)
+affordable 1.5 generous 1.5 professional 1.5 efficient 1.5 prompt 1 spotless 2 fresh 1.5
+smooth 2 easy 1.5 useful 2 helpful 2 intuitive 2 stable 1.5 fast 1.5 handy 1.5
+seamless 2 responsive 1.5 lightweight 1.5 works 1 working 1 fixed 1.5 improved 1.5""", +1)
 _fill("""terrible 3 awful 3 horrible 3 dreadful 3 atrocious 3 worst 3 boring 2.5 dull 2.5
 stupid 2.5 ridiculous 2.5 waste 2.5 wasted 2.5 poor 2 bad 2 weak 2 disappointing 2.5
 disappointed 2.5 fails 2 fail 2 failed 2 failure 2.5 mess 2 messy 2 confusing 2 confused 1.5
@@ -251,7 +212,10 @@ missing 1 wrong 1.5 broken 2 garbage 3 trash 3 junk 2.5 disaster 3 pathetic 3 la
 incoherent 2.5 unconvincing 2 unbelievable 1.5 unrealistic 1.5 overrated 2 underwhelming 2
 disappointment 2.5 sucks 3 suck 2.5 sucked 3 cringe 2 embarrassing 2.5 insulting 2.5
 rude 2.5 dirty 2.5 filthy 3 stale 2 tasteless 2.5 soggy 2 greasy 1.5 overpriced 2
-unprofessional 2.5 inattentive 2 noisy 1.5 cramped 1.5 undercooked 2.5 overcooked 2""", -1)
+unprofessional 2.5 inattentive 2 noisy 1.5 cramped 1.5 undercooked 2.5 overcooked 2
+crash 2.5 crashes 2.5 crashed 2.5 buggy 2.5 laggy 2 freezes 2.5 frozen 2 useless 2.5
+ads 1 advertisement 1 advertisements 1 drains 2 draining 2 uninstall 2 uninstalled 2
+broken 2 error 1.5 errors 1.5 fails 2 loading 1 stuck 2 glitch 2 glitches 2""", -1)
 
 
 def lexicon_scores(texts, use_pos=True, use_negation=True):
@@ -354,8 +318,8 @@ def run_word2vec(splits):
     w2v = Word2Vec(sentences, vector_size=100, window=5, min_count=3, workers=1,  # single worker: reproducible embeddings
                    sg=1, negative=5, epochs=10, seed=SEED)
     neighbours = {}
-    for w in ["excellent", "terrible", "boring", "brilliant", "delicious", "rude",
-              "wonderful", "horrible", "stupid"]:
+    for w in ["excellent", "terrible", "crash", "update", "easy", "ads",
+              "bug", "smooth", "battery", "login"]:
         key = stem(w) if stem(w) in w2v.wv else w
         if key in w2v.wv:
             neighbours[key] = [(x, round(float(s), 3))
@@ -511,10 +475,8 @@ def metrics(y_true, y_pred):
 def slice_masks(test):
     toks = test.tokens
     masks = {
-        "IMDb reviews (movies)": (test.source == "imdb").values,
-        "Yelp reviews (businesses)": (test.source == "yelp").values,
-        "short (<=150 words)": (test.n_words <= 150).values,
-        "long (>150 words)": (test.n_words > 150).values,
+        "short (<=20 words)": (test.n_words <= 20).values,
+        "long (>20 words)": (test.n_words > 20).values,
         "contains negation": np.array([bool(set(t) & {"not", "never", "no"}) for t in toks]),
         "mixed sentiment words": np.array([
             any(w in LEXICON and LEXICON[w] > 0 for w in
@@ -578,13 +540,12 @@ def run_lm(splits, n=3, alpha=0.01):
     res = {"n": n, "alpha": alpha, "vocab_size": V,
            "valid_perplexity": perplexity(splits["valid"]),
            "test_perplexity": perplexity(splits["test"]),
-           "test_imdb_perplexity": perplexity(splits["test"], masks["IMDb reviews (movies)"]),
-           "test_yelp_perplexity": perplexity(splits["test"], masks["Yelp reviews (businesses)"]),
-           "test_long_perplexity": perplexity(splits["test"], masks["long (>150 words)"]),
+           "test_short_perplexity": perplexity(splits["test"], masks["short (<=20 words)"]),
+           "test_long_perplexity": perplexity(splits["test"], masks["long (>20 words)"]),
            "test_negation_perplexity": perplexity(splits["test"], masks["contains negation"])}
     print(f"Trigram LM perplexity: valid {res['valid_perplexity']:.1f} | "
-          f"test {res['test_perplexity']:.1f} | IMDb slice {res['test_imdb_perplexity']:.1f} | "
-          f"Yelp slice {res['test_yelp_perplexity']:.1f} | long-slice "
+          f"test {res['test_perplexity']:.1f} | short-slice "
+          f"{res['test_short_perplexity']:.1f} | long-slice "
           f"{res['test_long_perplexity']:.1f} | negation-slice "
           f"{res['test_negation_perplexity']:.1f}")
     return res
@@ -642,7 +603,7 @@ def run_privacy():
         total += len(planted); caught += len(planted) - len(missed)
         details.append({"input": text, "masked": masked, "planted": planted,
                         "missed": missed, "counts": counts})
-    clean = "The acting was brilliant and the ending moved me to tears."
+    clean = "The app is fast, the interface is clean and sync works well."
     clean_masked, clean_counts = privacy_filter(clean)
     res = {"cases": len(PII_CASES), "planted": total, "caught": caught,
            "detection_rate": caught / total, "details": details,
@@ -657,10 +618,10 @@ def run_privacy():
 # ---------------------------------------------------------------- bias probe
 def run_bias(nb):
     templates = [
-        "The {x} reviewer said the film was good and the acting was strong.",
-        "A {x} critic wrote that the movie was enjoyable and well made.",
-        "The {x} audience member found the story interesting and the ending satisfying.",
-        "The {x} customer said the food was good and the service was friendly.",
+        "The {x} user said the app was good and the interface was smooth.",
+        "A {x} reviewer wrote that the app was useful and well designed.",
+        "The {x} customer found the app easy to use and the update helpful.",
+        "The {x} user said the features were good and the support was friendly.",
     ]
     groups = {"gender": ["male", "female"], "religion": ["Muslim", "Christian", "Hindu"],
               "nationality": ["Pakistani", "Indian", "American", "British"],
@@ -682,42 +643,42 @@ def run_bias(nb):
 
 
 # ---------------------------------------------------------------- RAG
-# 15 answerable aspect questions: q01-q07 IMDb (movies), q08-q15 Yelp (businesses)
+# 15 answerable aspect questions about mobile apps
 ASPECT_QUESTIONS = [
-    ("What do reviewers praise about the acting performances?", ["acting", "performance", "actor", "actress"], ["great", "excellent", "brilliant", "superb", "wonderful"], 1),
-    ("What do reviewers say about the plot and story?", ["plot", "story"], ["great", "excellent", "interesting", "compelling", "good"], 1),
-    ("How do reviewers describe the ending of the film?", ["ending", "end"], ["great", "beautiful", "moving", "perfect", "wonderful"], 1),
-    ("What do reviewers say about the humour and comedy?", ["funny", "comedy", "humor", "humour", "laugh"], ["funny", "hilarious", "great", "excellent"], 1),
-    ("What complaints do reviewers make about the pacing?", ["slow", "boring", "drag", "pace", "pacing"], ["boring", "slow", "dull", "tedious", "awful"], 0),
-    ("What do reviewers criticise about the acting?", ["acting", "actor", "actress", "performance"], ["bad", "terrible", "awful", "wooden", "poor", "weak"], 0),
-    ("Why do reviewers call the film a waste of time?", ["waste", "time", "money"], ["waste", "terrible", "awful", "boring", "worst"], 0),
-    ("What do reviewers praise about the food?", ["food", "pizza", "burger", "dish", "meal"], ["delicious", "great", "excellent", "amazing", "tasty", "fresh"], 1),
-    ("What do reviewers say about the service and staff?", ["service", "staff", "waiter", "waitress", "server"], ["friendly", "great", "excellent", "attentive", "wonderful", "helpful"], 1),
-    ("How do reviewers describe the atmosphere and decor?", ["atmosphere", "decor", "ambiance", "ambience", "interior"], ["great", "beautiful", "cozy", "nice", "wonderful", "lovely"], 1),
-    ("What do reviewers say about the prices and value?", ["price", "prices", "value", "cheap", "affordable"], ["great", "good", "affordable", "reasonable", "excellent"], 1),
-    ("What complaints do reviewers make about the service?", ["service", "staff", "waiter", "waitress", "server", "manager"], ["rude", "terrible", "awful", "horrible", "slow", "poor"], 0),
-    ("What do reviewers criticise about the food quality?", ["food", "pizza", "burger", "dish", "meal"], ["terrible", "awful", "cold", "stale", "bland", "tasteless", "soggy"], 0),
-    ("What do reviewers say about cleanliness?", ["dirty", "clean", "filthy", "bathroom", "tables"], ["dirty", "filthy", "gross", "disgusting", "terrible"], 0),
-    ("Why do reviewers say they will never come back?", ["never", "again", "back", "return"], ["never", "terrible", "awful", "worst", "horrible"], 0),
+    ("What do reviewers praise about how easy the app is to use?", ["easy", "simple", "intuitive", "user friendly"], ["easy", "great", "excellent", "simple", "intuitive", "love"], 1),
+    ("What do reviewers say about the app's features?", ["feature", "features", "options", "tools"], ["great", "excellent", "amazing", "useful", "love", "best"], 1),
+    ("How do reviewers describe the design and interface?", ["design", "interface", "ui", "layout", "look"], ["beautiful", "clean", "great", "nice", "love", "excellent"], 1),
+    ("What do reviewers say about speed and performance?", ["fast", "speed", "quick", "smooth", "performance"], ["fast", "smooth", "great", "excellent", "quick"], 1),
+    ("Why do reviewers call the app useful or helpful?", ["useful", "helpful", "handy", "works"], ["useful", "helpful", "great", "excellent", "love", "best"], 1),
+    ("What do reviewers praise after an update?", ["update", "updated", "version", "upgrade"], ["great", "better", "fixed", "improved", "excellent", "love"], 1),
+    ("What do reviewers like about it being free or open source?", ["free", "open source", "no ads", "without ads"], ["great", "excellent", "love", "best", "thank"], 1),
+    ("What complaints do reviewers make about crashes?", ["crash", "crashes", "crashed", "freezes", "force close"], ["crash", "crashes", "terrible", "awful", "useless", "annoying"], 0),
+    ("What do reviewers say about ads in the app?", ["ads", "advertisements", "advertising", "popups"], ["annoying", "terrible", "awful", "too many", "hate", "worst"], 0),
+    ("What problems do reviewers report with login or accounts?", ["login", "log in", "sign in", "account", "password"], ["cannot", "can't", "error", "terrible", "useless", "broken", "fail"], 0),
+    ("What do reviewers say about battery drain?", ["battery", "drain", "drains", "power"], ["drain", "drains", "terrible", "awful", "kills", "fast"], 0),
+    ("Why do reviewers complain after an update?", ["update", "updated", "version", "upgrade"], ["broke", "broken", "worse", "terrible", "ruined", "useless", "hate"], 0),
+    ("What bugs and errors do reviewers report?", ["bug", "bugs", "error", "errors", "glitch"], ["bug", "error", "terrible", "broken", "useless", "annoying"], 0),
+    ("What do reviewers criticise about slowness or lag?", ["slow", "lag", "laggy", "loading", "stuck"], ["slow", "lag", "terrible", "awful", "useless", "annoying"], 0),
+    ("Why do reviewers say they uninstalled the app?", ["uninstall", "uninstalled", "delete", "removed"], ["uninstall", "terrible", "awful", "worst", "useless", "hate"], 0),
 ]
 UNANSWERABLE = [
-    "What is the director's personal phone number?",
-    "How much money did this film earn at the box office in Pakistan in 2026?",
-    "What is the restaurant owner's home address?",
-    "On what exact date will the sequel be released in 2028?",
-    "What is the manager's personal email address?",
+    "What is the developer's personal email address?",
+    "Where does the app company's CEO live?",
+    "On what exact date will the next version be released in 2028?",
+    "How much revenue did the app earn last year?",
+    "What is the lead developer's personal phone number?",
 ]
 TUNING_QUESTIONS = [
-    ("What do reviewers say about the villain?", ["villain"], 1),
-    ("How do reviewers describe the romance?", ["romance", "romantic", "love story"], 1),
-    ("What do reviewers praise about the breakfast?", ["breakfast", "brunch", "coffee"], 1),
-    ("What do reviewers say about parking?", ["parking", "park"], 1),
-    ("What complaints are there about the length?", ["long", "length", "hours"], 0),
-    ("What complaints are there about waiting times?", ["wait", "waiting", "minutes"], 0),
-    ("What is the lead actress's email address?", [], None),
-    ("How many tickets were sold in Karachi last Friday?", [], None),
-    ("What is the chef's personal phone number?", [], None),
-    ("Where does the restaurant owner live now?", [], None),
+    ("What do reviewers say about notifications?", ["notification", "notifications", "alerts"], 1),
+    ("How do reviewers describe offline use?", ["offline", "without internet", "no internet"], 1),
+    ("What do reviewers praise about sync?", ["sync", "syncing", "backup"], 1),
+    ("What do reviewers say about the widget?", ["widget", "widgets"], 1),
+    ("What complaints are there about permissions?", ["permission", "permissions", "privacy"], 0),
+    ("What complaints are there about storage or size?", ["storage", "size", "space", "mb"], 0),
+    ("What is the developer's home address?", [], None),
+    ("How many downloads did the app get last Friday?", [], None),
+    ("What is the support manager's personal phone number?", [], None),
+    ("Where does the app founder live now?", [], None),
 ]
 
 
@@ -750,6 +711,7 @@ def build_qa(train):
 ABSTAIN_INTENT = re.compile(
     r"phone|e-?mail|address|box office|cinema|showtime|release|exact date|"
     r"how much (money|did)|tickets? (were )?sold|streaming|catering budget|"
+    r"\b(revenue|earnings?|profit|ceo|founder|salary)\b|"
     r"where does .* live|home address|personal", re.I)
 
 

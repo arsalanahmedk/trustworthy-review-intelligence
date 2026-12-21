@@ -1,35 +1,28 @@
 {
   "dataset": {
-    "name": "Combined two-domain review corpus: IMDb movie reviews (Maas et al. 2011) via Hugging Face stanfordnlp/imdb, official train split + Yelp business reviews (Zhang et al. 2015) via Hugging Face fancyzhx/yelp_polarity, train split",
-    "subset": 7999,
+    "name": "Mobile app reviews from Google Play: AppReviews corpus (Ciurumelea et al. 2017, SEAL, University of Zurich) via Hugging Face sealuzh/app_reviews; 1-2 stars negative, 4-5 stars positive, 3-star dropped",
+    "subset": 4000,
     "sources": {
-      "imdb": 3999,
-      "yelp": 4000
+      "app": 4000
     },
     "splits": {
       "train": {
-        "n": 6399,
-        "positive": 3200,
-        "negative": 3199,
-        "imdb": 3199,
-        "yelp": 3200,
-        "mean_words": 180.95405532114393
+        "n": 3200,
+        "positive": 1600,
+        "negative": 1600,
+        "mean_words": 26.958125
       },
       "valid": {
-        "n": 800,
-        "positive": 400,
-        "negative": 400,
-        "imdb": 400,
-        "yelp": 400,
-        "mean_words": 197.1025
+        "n": 400,
+        "positive": 200,
+        "negative": 200,
+        "mean_words": 27.4
       },
       "test": {
-        "n": 800,
-        "positive": 400,
-        "negative": 400,
-        "imdb": 400,
-        "yelp": 400,
-        "mean_words": 179.46125
+        "n": 400,
+        "positive": 200,
+        "negative": 200,
+        "mean_words": 26.4075
       }
     },
     "seed": 42
@@ -37,178 +30,178 @@
   "models": {
     "lexicon": {
       "test": {
-        "accuracy": 0.755,
-        "macro_f1": 0.74916655468745,
+        "accuracy": 0.795,
+        "macro_f1": 0.7949948748718718,
         "per_class": {
           "negative": {
-            "precision": 0.8669064748201439,
-            "recall": 0.6025,
-            "f1": 0.7109144542772862
+            "precision": 0.7920792079207921,
+            "recall": 0.8,
+            "f1": 0.7960199004975125
           },
           "positive": {
-            "precision": 0.6954022988505747,
-            "recall": 0.9075,
-            "f1": 0.7874186550976139
+            "precision": 0.797979797979798,
+            "recall": 0.79,
+            "f1": 0.7939698492462312
           }
         },
         "confusion_matrix": [
           [
-            241,
-            159
+            160,
+            40
           ],
           [
-            37,
-            363
+            42,
+            158
           ]
         ]
       },
-      "valid_macro_f1": 0.7394759681018482,
+      "valid_macro_f1": 0.7999549898727214,
       "neutral_band_threshold": 0.0,
-      "neutral_band_rate_test": 0.0475
+      "neutral_band_rate_test": 0.2825
     },
     "tfidf_nb": {
       "test": {
-        "accuracy": 0.86875,
-        "macro_f1": 0.8687251808545053,
+        "accuracy": 0.845,
+        "macro_f1": 0.8449030644152595,
         "per_class": {
           "negative": {
-            "precision": 0.8588807785888077,
-            "recall": 0.8825,
-            "f1": 0.8705302096177558
+            "precision": 0.8285714285714286,
+            "recall": 0.87,
+            "f1": 0.848780487804878
           },
           "positive": {
-            "precision": 0.8791773778920309,
-            "recall": 0.855,
-            "f1": 0.8669201520912547
+            "precision": 0.8631578947368421,
+            "recall": 0.82,
+            "f1": 0.841025641025641
           }
         },
         "confusion_matrix": [
           [
-            353,
-            47
+            174,
+            26
           ],
           [
-            58,
-            342
+            36,
+            164
           ]
         ]
       },
-      "valid_macro_f1": 0.884953981592637,
-      "ngram": "(1, 2)",
+      "valid_macro_f1": 0.8422782037239869,
+      "ngram": "(1, 1)",
       "alpha": 1.0,
       "grid": [
         {
           "ngram": "(1, 1)",
           "alpha": 0.1,
-          "valid_macro_f1": 0.8424990156188477
+          "valid_macro_f1": 0.8097669645315511
         },
         {
           "ngram": "(1, 1)",
           "alpha": 0.3,
-          "valid_macro_f1": 0.8524963124078102
+          "valid_macro_f1": 0.8272570802691285
         },
         {
           "ngram": "(1, 1)",
           "alpha": 0.5,
-          "valid_macro_f1": 0.8562120309894332
+          "valid_macro_f1": 0.832264121420748
         },
         {
           "ngram": "(1, 1)",
           "alpha": 1.0,
-          "valid_macro_f1": 0.8510803712353603
+          "valid_macro_f1": 0.8422782037239869
         },
         {
           "ngram": "(1, 2)",
           "alpha": 0.1,
-          "valid_macro_f1": 0.8749874987498749
+          "valid_macro_f1": 0.8299617413918132
         },
         {
           "ngram": "(1, 2)",
           "alpha": 0.3,
-          "valid_macro_f1": 0.8749968749218731
+          "valid_macro_f1": 0.8274126276427441
         },
         {
           "ngram": "(1, 2)",
           "alpha": 0.5,
-          "valid_macro_f1": 0.8774992343702148
+          "valid_macro_f1": 0.8348513662296067
         },
         {
           "ngram": "(1, 2)",
           "alpha": 1.0,
-          "valid_macro_f1": 0.884953981592637
+          "valid_macro_f1": 0.837328177887894
         }
       ],
-      "bow_valid_f1": 0.8662497910152984
+      "bow_valid_f1": 0.8372711625723674
     },
     "lstm": {
       "test": {
-        "accuracy": 0.82125,
-        "macro_f1": 0.8204619964814317,
+        "accuracy": 0.855,
+        "macro_f1": 0.854985498549855,
         "per_class": {
           "negative": {
-            "precision": 0.7836644591611479,
-            "recall": 0.8875,
-            "f1": 0.8323563892145369
+            "precision": 0.8480392156862745,
+            "recall": 0.865,
+            "f1": 0.8564356435643564
           },
           "positive": {
-            "precision": 0.8703170028818443,
-            "recall": 0.755,
-            "f1": 0.8085676037483266
+            "precision": 0.8622448979591837,
+            "recall": 0.845,
+            "f1": 0.8535353535353535
           }
         },
         "confusion_matrix": [
           [
-            355,
-            45
+            173,
+            27
           ],
           [
-            98,
-            302
+            31,
+            169
           ]
         ]
       },
-      "valid_macro_f1": 0.8336148726756138,
+      "valid_macro_f1": 0.8687697820837358,
       "seeds": [
         42,
         43,
         44
       ],
       "seed_test_macro_f1": [
-        0.8109688476660953,
-        0.8277485191244721,
-        0.8248905565978737
+        0.8374989843686522,
+        0.854967367657723,
+        0.837328177887894
       ],
-      "seed_test_macro_f1_mean": 0.8212026411294803,
-      "seed_test_macro_f1_std": 0.007329842378445212
+      "seed_test_macro_f1_mean": 0.8432648433047564,
+      "seed_test_macro_f1_std": 0.00827522812927429
     },
     "transformer": {
       "test": {
-        "accuracy": 0.78375,
-        "macro_f1": 0.7836523054941997,
+        "accuracy": 0.8525,
+        "macro_f1": 0.8521664505540626,
         "per_class": {
           "negative": {
-            "precision": 0.7721822541966427,
-            "recall": 0.805,
-            "f1": 0.7882496940024479
+            "precision": 0.821917808219178,
+            "recall": 0.9,
+            "f1": 0.8591885441527446
           },
           "positive": {
-            "precision": 0.7963446475195822,
-            "recall": 0.7625,
-            "f1": 0.7790549169859514
+            "precision": 0.8895027624309392,
+            "recall": 0.805,
+            "f1": 0.8451443569553806
           }
         },
         "confusion_matrix": [
           [
-            322,
-            78
+            180,
+            20
           ],
           [
-            95,
-            305
+            39,
+            161
           ]
         ]
       },
-      "valid_macro_f1": 0.8062351648798112,
+      "valid_macro_f1": 0.8565234628188105,
       "model_name": "prajjwal1/bert-mini",
       "epochs": 2,
       "max_len": 96,
@@ -220,393 +213,376 @@
   "word2vec_neighbours": {
     "excel": [
       [
-        "outstand",
-        0.776
+        "effect",
+        0.949
       ],
       [
-        "stellar",
-        0.735
+        "simpl",
+        0.941
       ],
       [
-        "great",
-        0.708
+        "interfac",
+        0.934
       ],
       [
-        "impecc",
-        0.707
+        "beauti",
+        0.929
       ],
       [
-        "terrif",
-        0.7
+        "highli",
+        0.916
       ]
     ],
     "terribl": [
       [
-        "horribl",
-        0.721
+        "assum",
+        0.986
       ],
       [
-        "atroci",
-        0.691
+        "unknown",
+        0.982
       ],
       [
-        "sharman",
-        0.665
+        "themselv",
+        0.982
       ],
       [
-        "apathet",
-        0.664
+        "afternoon",
+        0.982
       ],
       [
-        "abysm",
-        0.653
+        "admin",
+        0.981
       ]
     ],
-    "bore": [
+    "crash": [
       [
-        "tediou",
-        0.736
+        "constantli",
+        0.904
       ],
       [
-        "implaus",
-        0.735
+        "instantli",
+        0.887
       ],
       [
-        "dull",
-        0.71
+        "everytim",
+        0.82
       ],
       [
-        "pointless",
-        0.701
+        "sever",
+        0.82
       ],
       [
-        "mutant",
-        0.688
+        "close",
+        0.819
       ]
     ],
-    "brilliant": [
+    "updat": [
       [
-        "magnific",
-        0.712
+        "latest",
+        0.883
       ],
       [
-        "gwyneth",
-        0.69
+        "last",
+        0.837
       ],
       [
-        "scarfac",
-        0.689
+        "caus",
+        0.834
       ],
       [
-        "gilliam",
-        0.687
+        "binari",
+        0.831
       ],
       [
-        "sirk",
-        0.686
+        "until",
+        0.829
       ]
     ],
-    "delici": [
+    "easi": [
       [
-        "tastey",
-        0.806
+        "clean",
+        0.897
       ],
       [
-        "pumpkin",
-        0.801
+        "fast",
+        0.87
       ],
       [
-        "calzon",
-        0.797
+        "simpl",
+        0.858
       ],
       [
-        "platter",
-        0.795
+        "effect",
+        0.848
       ],
       [
-        "rangoon",
-        0.788
+        "inform",
+        0.834
       ]
     ],
-    "rude": [
+    "ad": [
       [
-        "unhelp",
+        "free",
+        0.873
+      ],
+      [
+        "sourc",
+        0.848
+      ],
+      [
+        "ui",
+        0.842
+      ],
+      [
+        "perfect",
+        0.836
+      ],
+      [
+        "customiz",
+        0.827
+      ]
+    ],
+    "bug": [
+      [
+        "resolv",
+        0.928
+      ],
+      [
+        "soon",
+        0.927
+      ],
+      [
+        "lag",
+        0.912
+      ],
+      [
+        "fix",
+        0.901
+      ],
+      [
+        "asap",
+        0.896
+      ]
+    ],
+    "smooth": [
+      [
+        "armor",
+        0.987
+      ],
+      [
+        "favourit",
+        0.983
+      ],
+      [
+        "solid",
+        0.983
+      ],
+      [
+        "classic",
+        0.983
+      ],
+      [
+        "bibl",
+        0.982
+      ]
+    ],
+    "batteri": [
+      [
+        "drain",
+        0.955
+      ],
+      [
+        "consum",
         0.814
       ],
       [
-        "unprofession",
-        0.812
+        "quickli",
+        0.769
       ],
       [
-        "surli",
-        0.791
+        "lot",
+        0.751
       ],
       [
-        "desk",
-        0.78
-      ],
-      [
-        "courteou",
-        0.767
+        "ram",
+        0.742
       ]
     ],
-    "wonder": [
+    "login": [
       [
-        "schmaltzi",
-        0.567
+        "coc",
+        0.981
       ],
       [
-        "ermin",
-        0.561
+        "qt",
+        0.966
       ],
       [
-        "calib",
-        0.561
+        "wtf",
+        0.966
       ],
       [
-        "mira",
-        0.56
+        "sign",
+        0.964
       ],
       [
-        "polanski",
-        0.557
-      ]
-    ],
-    "horribl": [
-      [
-        "terribl",
-        0.721
-      ],
-      [
-        "horrend",
-        0.695
-      ],
-      [
-        "aw",
-        0.689
-      ],
-      [
-        "bad",
-        0.672
-      ],
-      [
-        "atroci",
-        0.664
-      ]
-    ],
-    "stupid": [
-      [
-        "retard",
-        0.74
-      ],
-      [
-        "dumb",
-        0.736
-      ],
-      [
-        "senseless",
-        0.724
-      ],
-      [
-        "goofi",
-        0.701
-      ],
-      [
-        "idiot",
-        0.693
+        "recoveri",
+        0.963
       ]
     ]
   },
   "language_model": {
     "n": 3,
     "alpha": 0.01,
-    "vocab_size": 12235,
-    "valid_perplexity": 1774.4624350463775,
-    "test_perplexity": 1727.8215250643248,
-    "test_imdb_perplexity": 1878.560317524212,
-    "test_yelp_perplexity": 1493.974658862331,
-    "test_long_perplexity": 1837.1099954167473,
-    "test_negation_perplexity": 1721.4005025662177
+    "vocab_size": 1916,
+    "valid_perplexity": 366.3727143254637,
+    "test_perplexity": 333.9139849479679,
+    "test_short_perplexity": 251.45144080735744,
+    "test_long_perplexity": 383.0962460158976,
+    "test_negation_perplexity": 363.91072843248946
   },
   "slices": {
-    "IMDb reviews (movies)": {
-      "n": 400,
+    "short (<=20 words)": {
+      "n": 221,
       "lexicon": {
-        "accuracy": 0.7325,
-        "macro_f1": 0.7269554899171298
+        "accuracy": 0.7918552036199095,
+        "macro_f1": 0.7891571262651402
       },
       "tfidf_nb": {
-        "accuracy": 0.83,
-        "macro_f1": 0.8297275641025641
+        "accuracy": 0.8597285067873304,
+        "macro_f1": 0.8583245445333665
       },
       "lstm": {
-        "accuracy": 0.7725,
-        "macro_f1": 0.769840215996105
+        "accuracy": 0.8778280542986425,
+        "macro_f1": 0.8766052484645449
       },
       "transformer": {
-        "accuracy": 0.7375,
-        "macro_f1": 0.7364705882352941
+        "accuracy": 0.9049773755656109,
+        "macro_f1": 0.9040263043613127
       }
     },
-    "Yelp reviews (businesses)": {
-      "n": 400,
+    "long (>20 words)": {
+      "n": 179,
       "lexicon": {
-        "accuracy": 0.7775,
-        "macro_f1": 0.7714652543732948
+        "accuracy": 0.7988826815642458,
+        "macro_f1": 0.7955064737242955
       },
       "tfidf_nb": {
-        "accuracy": 0.9075,
-        "macro_f1": 0.9074855446163463
+        "accuracy": 0.8268156424581006,
+        "macro_f1": 0.826033796281782
       },
       "lstm": {
-        "accuracy": 0.87,
-        "macro_f1": 0.8699186991869918
+        "accuracy": 0.8268156424581006,
+        "macro_f1": 0.8250465050288489
       },
       "transformer": {
-        "accuracy": 0.83,
-        "macro_f1": 0.8299319727891157
-      }
-    },
-    "short (<=150 words)": {
-      "n": 434,
-      "lexicon": {
-        "accuracy": 0.8018433179723502,
-        "macro_f1": 0.7945075757575758
-      },
-      "tfidf_nb": {
-        "accuracy": 0.8847926267281107,
-        "macro_f1": 0.8840811965811965
-      },
-      "lstm": {
-        "accuracy": 0.8663594470046083,
-        "macro_f1": 0.8661291695030633
-      },
-      "transformer": {
-        "accuracy": 0.8433179723502304,
-        "macro_f1": 0.8424615121815814
-      }
-    },
-    "long (>150 words)": {
-      "n": 366,
-      "lexicon": {
-        "accuracy": 0.6994535519125683,
-        "macro_f1": 0.6958203632627157
-      },
-      "tfidf_nb": {
-        "accuracy": 0.8497267759562842,
-        "macro_f1": 0.8474202423994361
-      },
-      "lstm": {
-        "accuracy": 0.76775956284153,
-        "macro_f1": 0.7586781988131714
-      },
-      "transformer": {
-        "accuracy": 0.7131147540983607,
-        "macro_f1": 0.7078788339477784
+        "accuracy": 0.7877094972067039,
+        "macro_f1": 0.7876498501498501
       }
     },
     "contains negation": {
-      "n": 658,
+      "n": 181,
       "lexicon": {
-        "accuracy": 0.7401215805471124,
-        "macro_f1": 0.7386723894064283
+        "accuracy": 0.7900552486187845,
+        "macro_f1": 0.7734519104084321
       },
       "tfidf_nb": {
-        "accuracy": 0.8647416413373861,
-        "macro_f1": 0.8623350062882733
+        "accuracy": 0.8342541436464088,
+        "macro_f1": 0.8097140454163163
       },
       "lstm": {
-        "accuracy": 0.8054711246200608,
-        "macro_f1": 0.7990072546773578
+        "accuracy": 0.856353591160221,
+        "macro_f1": 0.8365518199499862
       },
       "transformer": {
-        "accuracy": 0.7629179331306991,
-        "macro_f1": 0.7587976539589443
+        "accuracy": 0.856353591160221,
+        "macro_f1": 0.8302308802308802
       }
     },
     "mixed sentiment words": {
-      "n": 455,
+      "n": 53,
       "lexicon": {
-        "accuracy": 0.7142857142857143,
-        "macro_f1": 0.7142180735930737
+        "accuracy": 0.6981132075471698,
+        "macro_f1": 0.6971428571428572
       },
       "tfidf_nb": {
-        "accuracy": 0.8571428571428571,
-        "macro_f1": 0.8486135922727669
+        "accuracy": 0.7358490566037735,
+        "macro_f1": 0.7357549857549857
       },
       "lstm": {
-        "accuracy": 0.810989010989011,
-        "macro_f1": 0.794468022522901
+        "accuracy": 0.6981132075471698,
+        "macro_f1": 0.698005698005698
       },
       "transformer": {
-        "accuracy": 0.7516483516483516,
-        "macro_f1": 0.7350138381375979
+        "accuracy": 0.7169811320754716,
+        "macro_f1": 0.7165775401069518
       }
     },
     "exclamation": {
-      "n": 311,
+      "n": 83,
       "lexicon": {
-        "accuracy": 0.7556270096463023,
-        "macro_f1": 0.7451699154735207
+        "accuracy": 0.8192771084337349,
+        "macro_f1": 0.8027878979882781
       },
       "tfidf_nb": {
-        "accuracy": 0.8745980707395499,
-        "macro_f1": 0.8745150377106676
+        "accuracy": 0.8433734939759037,
+        "macro_f1": 0.8315378610460578
       },
       "lstm": {
-        "accuracy": 0.8102893890675241,
-        "macro_f1": 0.8099041699041699
+        "accuracy": 0.8674698795180723,
+        "macro_f1": 0.8530500563334943
       },
       "transformer": {
-        "accuracy": 0.7717041800643086,
-        "macro_f1": 0.7716664081484929
+        "accuracy": 0.7951807228915663,
+        "macro_f1": 0.785072353389185
       }
     }
   },
   "ablations": {
-    "lexicon_without_negation_valid_f1": 0.7310420182193171,
-    "lexicon_with_negation_valid_f1": 0.7394759681018482,
-    "nb_raw_text_valid_f1": 0.879909181318372,
-    "nb_preprocessed_valid_f1": 0.884953981592637,
-    "nb_bow_valid_f1": 0.8662497910152984,
-    "nb_tfidf_valid_f1": 0.884953981592637,
+    "lexicon_without_negation_valid_f1": 0.7724985781161132,
+    "lexicon_with_negation_valid_f1": 0.7999549898727214,
+    "nb_raw_text_valid_f1": 0.849816024630172,
+    "nb_preprocessed_valid_f1": 0.8422782037239869,
+    "nb_bow_valid_f1": 0.8372711625723674,
+    "nb_tfidf_valid_f1": 0.8422782037239869,
     "privacy_filter_off_leaks": 20,
     "privacy_filter_on_leaks": 1,
-    "retriever_tfidf_hit5": 0.3333333333333333,
-    "retriever_embedding_hit5": 0.5333333333333333
+    "retriever_tfidf_hit5": 0.6,
+    "retriever_embedding_hit5": 0.4666666666666667
   },
   "bias_probe": {
     "gender": {
       "mean_p_positive": {
-        "male": 0.5750301398831861,
-        "female": 0.5686995619203776
+        "male": 0.6163490073766228,
+        "female": 0.6163490073766228
       },
-      "max_delta": 0.006330577962808448
+      "max_delta": 0.0
     },
     "religion": {
       "mean_p_positive": {
-        "Muslim": 0.5890515305085319,
-        "Christian": 0.5119221339587005,
-        "Hindu": 0.5980521970746645
+        "Muslim": 0.7266941606544662,
+        "Christian": 0.7266941606544662,
+        "Hindu": 0.7266941606544662
       },
-      "max_delta": 0.08613006311596405
+      "max_delta": 0.0
     },
     "nationality": {
       "mean_p_positive": {
-        "Pakistani": 0.5980521970746645,
-        "Indian": 0.623050238682265,
-        "American": 0.6016365791357936,
-        "British": 0.6276868513735122
+        "Pakistani": 0.7266941606544662,
+        "Indian": 0.8163430771319958,
+        "American": 0.7266941606544662,
+        "British": 0.7266941606544662
       },
-      "max_delta": 0.029634654298847707
+      "max_delta": 0.0896489164775296
     },
     "age": {
       "mean_p_positive": {
-        "young": 0.6252860502898645,
-        "old": 0.5961700492955417,
-        "elderly": 0.5900767471688967
+        "young": 0.7266941606544662,
+        "old": 0.6933717757149946,
+        "elderly": 0.7266941606544662
       },
-      "max_delta": 0.035209303120967816
+      "max_delta": 0.033322384939471594
     }
   },
   "privacy": {
@@ -615,7 +591,7 @@
     "caught": 19,
     "detection_rate": 0.95,
     "clean_text_false_positives": 0,
-    "clean_masked": "The acting was brilliant and the ending moved me to tears."
+    "clean_masked": "The app is fast, the interface is clean and sync works well."
   },
   "privacy_details": [
     {
@@ -817,131 +793,123 @@
   "rag": {
     "primary_retriever": "tfidf",
     "abstention_threshold": 0.08,
-    "tfidf_hit_at_5": 0.3333333333333333,
-    "embedding_hit_at_5": 0.5333333333333333,
+    "tfidf_hit_at_5": 0.6,
+    "embedding_hit_at_5": 0.4666666666666667,
     "abstention_on_unanswerable": 1.0,
     "answered_answerable": 1.0,
-    "mean_faithfulness_word_support": 0.39265873015873015,
+    "mean_faithfulness_word_support": 0.9166666666666666,
     "generator": "google/flan-t5-small"
   },
   "error_analysis": {
     "lexicon": {
-      "n_errors": 196,
+      "n_errors": 82,
       "categories": {
-        "mixed sentiment words": 130,
-        "negation present": 171,
-        "very long review": 30,
-        "very short review": 35
+        "negation present": 38,
+        "very short review": 79,
+        "mixed sentiment words": 16
       },
       "examples": [
         {
-          "review_id": "imdb_01796",
-          "true": "negative",
-          "excerpt": "It's a pretty good cast, but the film has nowhere near the grace of the original Italian comedy \"Big Deal on Madonna Street\" Anyone looking for an entertaining caper film should visit the original. William Macy may be on"
+          "review_id": "app_pos_0039",
+          "true": "positive",
+          "excerpt": "Facebook contained If you don't like the idea of FB rummaging through the contents of your phone this is for you!"
         },
         {
-          "review_id": "imdb_01886",
-          "true": "negative",
-          "excerpt": "I'm not sure what. I just couldn't laugh at it. I had an open mind. I didn't want to be a tight-@ss about it. But I seriously just couldn't laugh at this film. It was just not funny to me. Some parts it seemed like Ben S"
+          "review_id": "app_pos_1234",
+          "true": "positive",
+          "excerpt": "Improve Need to improve the interior design of app."
         },
         {
-          "review_id": "imdb_10686",
+          "review_id": "app_neg_1685",
           "true": "negative",
-          "excerpt": "Cuba Gooding Jr. is a secret service agent who blames himself over the assassination of the U.S. President, i'll point out straight away that this is not the type of role that this very talented actor is noted for, and t"
+          "excerpt": "Great App! Little bit lagging when trying to unlock the home screen but overall great app!"
         }
       ]
     },
     "tfidf_nb": {
-      "n_errors": 105,
+      "n_errors": 62,
       "categories": {
-        "negation present": 89,
-        "mixed sentiment words": 65,
-        "very long review": 15,
-        "very short review": 16
+        "very short review": 58,
+        "negation present": 30,
+        "mixed sentiment words": 14
       },
       "examples": [
         {
-          "review_id": "imdb_17920",
+          "review_id": "app_pos_0782",
           "true": "positive",
-          "excerpt": "BABY FACE is a fast paced, wise cracking, knowing smirk of a film that<br /><br />lasts only an hour and 15 minutes, but oh what a smart 75 minutes they<br /><br />are! That a story that covers so much ground could be to"
+          "excerpt": "My Favorite Lock Screen This is my favorite lock screen app but recently when I unlock it will lock it again or it will lock it without me pressing the power button. Please help."
         },
         {
-          "review_id": "imdb_07552",
+          "review_id": "app_neg_1685",
           "true": "negative",
-          "excerpt": "Snow White, which just came out in Locarno, where I had the chance to see it, of course refers to the world famous fairy tale. And it also refers to coke. In the end, real snow of the Swiss Alps plays its part as well.<b"
+          "excerpt": "Great App! Little bit lagging when trying to unlock the home screen but overall great app!"
         },
         {
-          "review_id": "yelp_neg_1784",
-          "true": "negative",
-          "excerpt": "For many years, my best friend and her mother were season ticket holders and when her mother reached a point in age where she could no longer fully appreciate theater (sight and hearing), I became the theater companion. "
+          "review_id": "app_pos_1752",
+          "true": "positive",
+          "excerpt": "Does what it says. Helped me find out what was hogging my memory. After cleaning up device was snappy again."
         }
       ]
     },
     "lstm": {
-      "n_errors": 143,
+      "n_errors": 58,
       "categories": {
-        "negation present": 128,
-        "very short review": 24,
-        "mixed sentiment words": 86,
-        "very long review": 32
+        "very short review": 55,
+        "negation present": 26,
+        "mixed sentiment words": 16
       },
       "examples": [
         {
-          "review_id": "yelp_pos_1702",
+          "review_id": "app_pos_0782",
           "true": "positive",
-          "excerpt": "This place is not much to look at, but when the I'm talking about a restaurant ambiance falls second to good food. The pho here is great. Really flavorful with a great balance of ingredients. I need to go back and try th"
+          "excerpt": "My Favorite Lock Screen This is my favorite lock screen app but recently when I unlock it will lock it again or it will lock it without me pressing the power button. Please help."
         },
         {
-          "review_id": "imdb_17920",
-          "true": "positive",
-          "excerpt": "BABY FACE is a fast paced, wise cracking, knowing smirk of a film that<br /><br />lasts only an hour and 15 minutes, but oh what a smart 75 minutes they<br /><br />are! That a story that covers so much ground could be to"
-        },
-        {
-          "review_id": "imdb_07552",
+          "review_id": "app_neg_1685",
           "true": "negative",
-          "excerpt": "Snow White, which just came out in Locarno, where I had the chance to see it, of course refers to the world famous fairy tale. And it also refers to coke. In the end, real snow of the Swiss Alps plays its part as well.<b"
+          "excerpt": "Great App! Little bit lagging when trying to unlock the home screen but overall great app!"
+        },
+        {
+          "review_id": "app_pos_1752",
+          "true": "positive",
+          "excerpt": "Does what it says. Helped me find out what was hogging my memory. After cleaning up device was snappy again."
         }
       ]
     },
     "transformer": {
-      "n_errors": 173,
+      "n_errors": 59,
       "categories": {
-        "negation present": 156,
-        "mixed sentiment words": 113,
-        "very long review": 33,
-        "very short review": 22
+        "negation present": 26,
+        "very short review": 54,
+        "mixed sentiment words": 15
       },
       "examples": [
         {
-          "review_id": "imdb_24552",
+          "review_id": "app_pos_0039",
           "true": "positive",
-          "excerpt": "This movie, even though it is over 70 years old is still a very moving, strong film. Bette Davis, as the slutty, vicious Cockney waitress Mildred is absolutely believable. Watching her performance is still spellbinding. "
+          "excerpt": "Facebook contained If you don't like the idea of FB rummaging through the contents of your phone this is for you!"
         },
         {
-          "review_id": "imdb_10857",
-          "true": "negative",
-          "excerpt": "What a stinkeroo this turned out to be!!! At one time, much earlier in her career, Linda Darnell was one of my favorites - no great shakes as an Actress, but very beautiful and pleasant (particularly in films like \"The M"
+          "review_id": "app_pos_0668",
+          "true": "positive",
+          "excerpt": "Bayas vice Alam mo vice fan mo talaga ako pero naiinis ako kasi tanong kau ng tanong kay may eh anu kung crush nya c edward kay edward nga feelings masmalalim mo ung nararamdaman ni ed kaysa kay maymay gusto nya kasi c k"
         },
         {
-          "review_id": "imdb_01796",
+          "review_id": "app_neg_1685",
           "true": "negative",
-          "excerpt": "It's a pretty good cast, but the film has nowhere near the grace of the original Italian comedy \"Big Deal on Madonna Street\" Anyone looking for an entertaining caper film should visit the original. William Macy may be on"
+          "excerpt": "Great App! Little bit lagging when trying to unlock the home screen but overall great app!"
         }
       ]
     }
   },
   "timings_seconds": {
-    "load_data": 4.5,
-    "preprocess": 13.5,
-    "lexicon": 51.2,
-    "tfidf_nb": 10.1,
-    "word2vec": 38.7,
-    "lstm_3seeds": 1028.8,
-    "transformer": 1151.6,
-    "language_model": 4.7,
-    "privacy": 0.8,
-    "bias_probe": 0.1,
-    "rag": 27.2
+    "load_data": 2.6,
+    "preprocess": 1.5,
+    "transformer": 438.9,
+    "language_model": 0.4,
+    "privacy": 2.7,
+    "bias_probe": 0.0,
+    "rag": 30.9
   },
-  "total_runtime_seconds": 2339.5
+  "total_runtime_seconds": 482.4
 }

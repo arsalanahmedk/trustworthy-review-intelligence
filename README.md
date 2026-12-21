@@ -1,8 +1,8 @@
 # Trustworthy Review Intelligence
 
 **COMP-441 Natural Language Processing — Complex Computing Problem (CCP)**
-Sentiment analysis + retrieval-augmented question answering over IMDb movie
-reviews + Yelp business reviews, audited for accuracy, bias, privacy and
+Sentiment analysis + retrieval-augmented question answering over Google
+Play mobile app reviews, audited for accuracy, bias, privacy and
 faithfulness.
 Instructor: Dr. Arslan Ali Raza · Fall 2026 (BSAI / BSCS)
 
@@ -26,24 +26,20 @@ Instructor: Dr. Arslan Ali Raza · Fall 2026 (BSAI / BSCS)
 
 ## Dataset
 
-Two public corpora, combined so cross-domain generalisation is measured
-rather than assumed (the CCP recommends one corpus of 2,000–5,000 reviews;
-this project uses two of ~4,000 each):
+One public corpus, as the CCP recommends (2,000–5,000 reviews):
 
-- **IMDb movie reviews** (Maas et al. 2011) via Hugging Face
-  `stanfordnlp/imdb`, official train split — 3,999 reviews after
-  de-duplication (one exact duplicate pair removed).
-- **Yelp business reviews** (Zhang et al. 2015) via Hugging Face
-  `fancyzhx/yelp_polarity`, train split — 4,000 balanced reviews
-  (1–2 stars negative, 3–4 stars positive, verified from the dataset card).
+- **Google Play mobile app reviews** — AppReviews corpus (Ciurumelea et al.
+  2017, SEAL, University of Zurich) via Hugging Face `sealuzh/app_reviews`:
+  288,065 user reviews with 1–5 star ratings for 395 Android apps.
+  No licence is stated on the dataset card, so raw review text is **not**
+  redistributed in this package — the code downloads it at run time; only
+  review IDs and split membership are included.
 
-Both sources go through the same cleaning pipeline (entity unescape,
-HTML/URL stripping, minimum length, exact-duplicate removal within and
-across sources). The combined 7,999-review corpus is split stratified
-80:10:10 by source+label (seed 42) into train/validation/test
-(6,399 / 800 / 800; test = 400 IMDb + 400 Yelp).
-Raw review text is **not** redistributed in this package — the code downloads
-it at run time; only review IDs and split membership are included.
+Labels are derived from stars (1–2 = negative, 4–5 = positive, 3-star
+neutral dropped). Filters, identical for both classes: minimum 50
+characters, at least 90% ASCII (English), exact-duplicate removal by
+cleaned-text hash. Balanced 4,000-review subset (2,000 per class, seed 42),
+split stratified 80:10:10 by label (3,200 / 400 / 400).
 
 ## Run it
 
@@ -87,8 +83,8 @@ Frontend demo: open `frontend/index.html` in a browser (or
 
 ## Acknowledgements
 
-Datasets: Maas et al. (2011) via Hugging Face `stanfordnlp/imdb`;
-Zhang et al. (2015) via Hugging Face `fancyzhx/yelp_polarity`.
+Dataset: Ciurumelea et al. (2017), AppReviews corpus (SEAL, University of
+Zurich) via Hugging Face `sealuzh/app_reviews`.
 Pre-trained models: `prajjwal1/bert-mini` and `google/flan-t5-small`
 (Apache-2.0), spaCy `en_core_web_sm` (MIT). An AI coding assistant helped
 generate and debug code, the frontend and draft documentation under the

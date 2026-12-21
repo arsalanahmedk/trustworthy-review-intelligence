@@ -1,15 +1,16 @@
 """Train the serving artifacts for the TRI backend API.
 
-Reproduces the exact pipeline setup (src/tri.py): combined IMDb+Yelp
-corpus from the local caches, stratified split from outputs/split_ids.csv,
-same preprocessing (clean -> stopword drop keeping negators -> Porter stem),
-TF-IDF (1,2)-grams min_df=2 sublinear max 30k, MultinomialNB alpha=1.0
-(the validation-selected configuration in outputs/results.json).
+Reproduces the exact pipeline setup (src/tri.py): Google Play mobile app
+reviews (sealuzh/app_reviews) from the local cache, stratified split from
+outputs/split_ids.csv, same preprocessing (clean -> stopword drop keeping
+negators -> Porter stem), TF-IDF min_df=2 sublinear max 30k +
+MultinomialNB with the validation-selected n-gram range and alpha read
+from outputs/results.json.
 
 Exports plain numpy/json artifacts (no pickle) so the API runtime needs
 only numpy + nltk, with no scikit-learn version coupling:
   artifacts/model.npz        vocab, idf, feature_log_prob, class_log_prior
-  artifacts/rag.npz          TF-IDF matrix over the 6,399 training reviews
+  artifacts/rag.npz          TF-IDF matrix over the 3,200 training reviews
   artifacts/train_reviews.json  id/source/label + short masked excerpt
 """
 import html
@@ -30,16 +31,11 @@ os.makedirs(ART, exist_ok=True)
 
 
 def load_corpus():
-    imdb = pd.read_csv(os.path.join(ROOT, "data", "reviews_cache.csv"))
-    imdb["source"] = "imdb"
-    # same cleaned-text de-duplication as tri.load_data (drops 1 duplicate)
-    imdb = imdb[~imdb.text.apply(tri._clean_hash).duplicated(keep="first")]
-    yelp = pd.read_csv(os.path.join(ROOT, "data", "yelp_clean.csv"))
-    yelp["source"] = "yelp"
-    df = pd.concat([imdb, yelp], ignore_index=True)
+    df = pd.read_csv(os.path.join(ROOT, "data", "app_reviews_clean.csv"))
+    df["source"] = "app"
     splits = pd.read_csv(os.path.join(ROOT, "outputs", "split_ids.csv"))
     df = df.merge(splits, on="review_id", how="inner")
-    assert len(df) == 7999, len(df)
+    assert len(df) == 4000, len(df)
     df["clean"] = df.text.apply(lambda t: " ".join(tri.tokenize(t)))
     return df
 
@@ -64,14 +60,19 @@ def main():
     test = df[df.split == "test"].reset_index(drop=True)
     print(f"train {len(train)}  test {len(test)}")
 
-    vec = TfidfVectorizer(ngram_range=(1, 2), min_df=2, sublinear_tf=True,
+    with open(os.path.join(ROOT, "outputs", "results.json")) as f:
+        nb_cfg = json.load(f)["models"]["tfidf_nb"]
+    ngram = tuple(int(x) for x in nb_cfg["ngram"].strip("()").split(","))
+    alpha = float(nb_cfg["alpha"])
+    vec = TfidfVectorizer(ngram_range=ngram, min_df=2, sublinear_tf=True,
                           max_features=30000)
     Xtr = vec.fit_transform(train.clean)
-    clf = MultinomialNB(alpha=1.0).fit(Xtr, train.label)
+    clf = MultinomialNB(alpha=alpha).fit(Xtr, train.label)
 
     acc = accuracy_score(test.label, clf.predict(vec.transform(test.clean)))
-    print(f"TF-IDF+NB test accuracy: {acc:.5f} (report: 0.86875)")
-    assert abs(acc - 0.86875) < 1e-9, "serving model must match the report"
+    report_acc = float(nb_cfg["test"]["accuracy"])
+    print(f"TF-IDF+NB test accuracy: {acc:.5f} (report: {report_acc:.5f})")
+    assert abs(acc - report_acc) < 1e-9, "serving model must match the report"
 
     vocab = np.array(vec.get_feature_names_out().tolist(), dtype=str)
     np.savez_compressed(
@@ -89,12 +90,21 @@ def main():
     )
     reviews = [{
         "id": r.review_id,
-        "source": "IMDb" if r.source == "imdb" else "Yelp",
+        "source": "Google Play",
         "label": "positive" if r.label == 1 else "negative",
         "excerpt": excerpt(r.text),
     } for r in train.itertuples()]
     with open(os.path.join(ART, "train_reviews.json"), "w") as f:
         json.dump(reviews, f)
+    meta = {
+        "model": f"TF-IDF {ngram}-grams + Multinomial Naive Bayes (alpha={alpha})",
+        "corpus": "Google Play mobile app reviews (sealuzh/app_reviews): "
+                  "4,000 balanced reviews; trained on 3,200",
+        "test_accuracy": round(acc, 4),
+        "train_reviews": int(len(train)),
+    }
+    with open(os.path.join(ART, "meta.json"), "w") as f:
+        json.dump(meta, f)
     for name in ("model.npz", "rag.npz", "train_reviews.json"):
         p = os.path.join(ART, name)
         print(name, f"{os.path.getsize(p)/1e6:.2f} MB")

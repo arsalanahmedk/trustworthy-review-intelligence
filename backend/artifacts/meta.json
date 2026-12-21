@@ -1,0 +1,1 @@
+{"model": "TF-IDF (1, 1)-grams + Multinomial Naive Bayes (alpha=1.0)", "corpus": "Google Play mobile app reviews (sealuzh/app_reviews): 4,000 balanced reviews; trained on 3,200", "test_accuracy": 0.845, "train_reviews": 3200}

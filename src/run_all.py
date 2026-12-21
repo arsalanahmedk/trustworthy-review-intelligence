@@ -65,12 +65,12 @@ def make_figures(results):
 
     lm = results["language_model"]
     fig, ax = plt.subplots(figsize=(7.5, 3.6))
-    labels = ["Validation", "Test", "Test:\nIMDb", "Test:\nYelp", "Test:\nlong",
+    labels = ["Validation", "Test", "Test:\nshort", "Test:\nlong",
               "Test:\nnegation"]
     vals = [lm["valid_perplexity"], lm["test_perplexity"],
-            lm["test_imdb_perplexity"], lm["test_yelp_perplexity"],
-            lm["test_long_perplexity"], lm["test_negation_perplexity"]]
-    ax.bar(labels, vals, color=["#6D28D9", "#8B5CF6", "#2563EB", "#0D9488",
+            lm["test_short_perplexity"], lm["test_long_perplexity"],
+            lm["test_negation_perplexity"]]
+    ax.bar(labels, vals, color=["#6D28D9", "#8B5CF6", "#2563EB",
                                 "#F59E0B", "#B45309"])
     ax.set_ylabel("Trigram perplexity (lower = more predictable)")
     ax.set_title("N-gram language model perplexity")
@@ -150,20 +150,15 @@ def assemble_and_save(splits, lex, nb, neighbours, lstm, bert, lm, privacy,
     lstm_seed_f1 = [tri.metrics(test.label.values, lstm[s]["pred_test"])["macro_f1"]
                     for s in sorted(lstm)]
     results = {
-        "dataset": {"name": "Combined two-domain review corpus: IMDb movie reviews "
-                            "(Maas et al. 2011) via Hugging Face stanfordnlp/imdb, "
-                            "official train split + Yelp business reviews "
-                            "(Zhang et al. 2015) via Hugging Face "
-                            "fancyzhx/yelp_polarity, train split",
+        "dataset": {"name": "Mobile app reviews from Google Play: AppReviews "
+                            "corpus (Ciurumelea et al. 2017, SEAL, University of "
+                            "Zurich) via Hugging Face sealuzh/app_reviews; "
+                            "1-2 stars negative, 4-5 stars positive, 3-star dropped",
                     "subset": int(sum(len(p) for p in splits.values())),
-                    "sources": {s: int(sum((p.source == s).sum()
-                                           for p in splits.values()))
-                                for s in ("imdb", "yelp")},
+                    "sources": {"app": int(sum(len(p) for p in splits.values()))},
                     "splits": {k: {"n": int(len(v)),
                                    "positive": int((v.label == 1).sum()),
                                    "negative": int((v.label == 0).sum()),
-                                   "imdb": int((v.source == "imdb").sum()),
-                                   "yelp": int((v.source == "yelp").sum()),
                                    "mean_words": float(v.n_words.mean())}
                                for k, v in splits.items()},
                     "seed": 42},
