@@ -18,7 +18,8 @@ from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import cm
 from reportlab.lib.utils import ImageReader
-from reportlab.platypus import (BaseDocTemplate, Frame, Image, NextPageTemplate,
+from reportlab.platypus import (BaseDocTemplate, Frame, Image, KeepTogether,
+                                NextPageTemplate,
                                 PageBreak, PageTemplate, Paragraph, Spacer,
                                 Table, TableStyle)
 from reportlab.platypus.tableofcontents import TableOfContents
@@ -153,10 +154,11 @@ def add_fig(filename, caption, width=15.5 * cm):
     path = os.path.join(ROOT, "figures", filename)
     if os.path.exists(path):
         iw, ih = ImageReader(path).getSize()
-        story.append(Image(path, width=width, height=width * ih / iw))
+        img = Image(path, width=width, height=width * ih / iw)
     else:
-        story.append(P(f"[Figure file {filename} not found]", "figcap"))
-    story.append(P(f"Figure {_fig_n[0]}: {caption}", "figcap"))
+        img = P(f"[Figure file {filename} not found]", "figcap")
+    story.append(KeepTogether(
+        [img, P(f"Figure {_fig_n[0]}: {caption}", "figcap")]))
 
 
 def h1(text):
@@ -242,7 +244,7 @@ story += [
     Spacer(1, 0.3 * cm),
     P("Arsalan Ahmed Khan (B23F0001AI019)", "centre"),
     P("Mian Umar (B23F0001AI041)", "centre"),
-    P("Asfandyar Anait (____________)", "centre"),
+    P("Asfandyar Anait (B23F0671AI182)", "centre"),
     Spacer(1, 0.5 * cm),
     P("BS Artificial Intelligence, 7th Semester", "centre"),
     Spacer(1, 1.4 * cm),
@@ -393,7 +395,12 @@ body(
     "coverage, and both are constrained by a fixed compute budget (a single lab or "
     "free-tier machine; the full notebook run must finish well inside 60 minutes). The "
     "design therefore measures the trade-offs instead of pretending they do not exist "
-    "(Section 7.5).")
+    "(Section 7.5). Figure 1 summarises how each stakeholder interacts with the system.")
+add_fig("usecase_diagram.png",
+        "Use case diagram: stakeholders and the four system functions. Dashed lines mark "
+        "app users, whose reviews are analysed and who are protected by the privacy "
+        "filter rather than operating the system themselves.",
+        width=15 * cm)
 h2("1.6 Assumptions")
 for a in [
     "<b>Labels from stars.</b> 1–2 star reviews are treated as negative and 4–5 star "
@@ -493,7 +500,16 @@ body(
     "same class balance. Learned preprocessing and models are fitted on training data "
     "only; thresholds and hyper-parameters are tuned on validation only; the test set is "
     "used once, for final evaluation. Only training reviews are indexed for retrieval, so "
-    "RAG answers can never quote a test review.")
+    "RAG answers can never quote a test review. Figure 2 shows the full cleaning funnel "
+    "with the review count surviving each stage: the length filter removes by far the "
+    "most reviews, because most Google Play reviews are a few words long, and the "
+    "de-duplicated pool is still roughly 70:30 positive, which is why the final sample "
+    "is balanced explicitly rather than drawn at random.")
+add_fig("data_funnel.png",
+        "Data cleaning funnel: from the 288,065-review AppReviews corpus to the balanced "
+        "4,000-review subset and its stratified 80:10:10 split. Counts are the actual "
+        "pipeline counts at each stage.",
+        width=14.5 * cm)
 add_table("Split sizes, class balance and mean review length.",
           [["Split", "Reviews", "Positive", "Negative", "Mean words"]] +
           [[k.capitalize(), f"{v['n']:,}", f"{v['positive']:,}", f"{v['negative']:,}",
@@ -515,7 +531,15 @@ body(
     "output files that <i>src/evaluate.py</i> recomputes, so the audit cannot drift away "
     "from the reported results. A web demo exposes the same three functions — sentiment, "
     "ask-the-reviews with citations, privacy filter — with plain-language verdicts and "
-    "visible evidence.")
+    "visible evidence. Figure 3 shows how these layers are deployed: the static web demo "
+    "calls a FastAPI backend, which serves the trained model, the retrieval index and "
+    "the privacy filter from artifacts produced by the offline pipeline in this "
+    "repository.")
+add_fig("architecture_diagram.png",
+        "Layered system architecture: web demo, FastAPI backend, trained models and "
+        "guardrails, and the offline training/audit pipeline that produces the deployed "
+        "artifacts.",
+        width=16 * cm)
 h2("3.2 Preprocessing Pipeline")
 body(
     "Classical and neural models receive preprocessed text; the transformer receives raw "
@@ -526,7 +550,13 @@ body(
     "Porter stemming. Stemming collapses <i>crashes/crashed/crashing</i> to one feature, "
     "which helps sparse classical models; its known cost is collisions such as "
     "<i>university/universe &rarr; univers</i>. Whether preprocessing actually helps is "
-    "measured, not assumed (ablation, Section 6.3).")
+    "measured, not assumed (ablation, Section 6.3). Figure 4 shows the pipeline and the "
+    "transformer's raw-text bypass.")
+add_fig("preprocessing_flow.png",
+        "Preprocessing pipeline for the classical and neural models, with the BERT-mini "
+        "raw-text bypass. Negations and intensifiers survive stop-word removal so that "
+        "'not working' keeps its meaning.",
+        width=16.5 * cm)
 add_table("Preprocessing choices and their justification.",
           [["Step", "Choice", "Justification / known cost"],
            ["Cleaning", "HTML/URL removal, whitespace normalisation, entity unescaping",
@@ -610,6 +640,19 @@ add_table("Classifier configurations.",
             f"{M['transformer']['max_len']}, lr 5e-5, batch 32",
             "Single seed (budget); validation monitored"]],
           widths=[3.6 * cm, 3.8 * cm, 5.6 * cm, 3.5 * cm])
+body(
+    "Figure 5 shows the training and selection flow. All four classifiers see the same "
+    "training split, every tuning decision is made on validation, and the test set is "
+    "touched once — so the ordering in Section 5.1 cannot be an artefact of test-set "
+    "peeking. The best test model and the live serving model are deliberately different: "
+    "the demo serves TF-IDF + Naive Bayes because it is fast and can show its evidence "
+    "words, at a small accuracy cost that Section 5.4 discusses per stakeholder.")
+add_fig("training_flow.png",
+        "Model training and selection flowchart: four classifiers trained on the same "
+        "split, tuned on validation, evaluated once on the held-out test set. The best "
+        "test model (BiLSTM) and the live serving model (TF-IDF + Naive Bayes) differ "
+        "for speed and explainability.",
+        width=15.5 * cm)
 h2("3.5 Retrieval-Augmented Question Answering")
 body(
     f"Only the {SP['train']['n']:,} <b>training</b> reviews are indexed. Two retrievers "
@@ -627,7 +670,15 @@ body(
     "evaluation; Section 5.2 reports both retrievers so a wrong primary choice would be "
     "visible rather than hidden. Faithfulness is measured as the share of answer content "
     "words supported by the cited text, with every question, answer and citation listed "
-    "in Appendix A for manual checking.")
+    "in Appendix A for manual checking. Figure 6 shows the question-answering flow, "
+    "including both abstention branches: an intent guardrail before retrieval, and the "
+    "similarity threshold after it.")
+add_fig("rag_flow.png",
+        "Retrieval-augmented question answering flow with abstention. Questions seeking "
+        "personal data or external facts are refused before retrieval; questions whose "
+        "best retrieved review is below the similarity threshold are refused after it. "
+        "Citations are attached programmatically, never generated.",
+        width=15 * cm)
 h2("3.6 Privacy Filter")
 body(
     "Regular expressions mask emails, phone numbers, URLs, card numbers and CNIC-style "
@@ -636,7 +687,15 @@ body(
     "only one side would still let identifiers through the other. It is measured on "
     f"{PV['cases']} synthetic cases with planted identifiers plus a clean-text "
     "false-positive check (Section 7.3, Appendix B). Synthetic identifiers are used so "
-    "that no real user's personal data is ever needed for testing.")
+    "that no real user's personal data is ever needed for testing. Figure 7 shows the "
+    "filter flow: a normalisation pass first (unicode variants, zero-width characters "
+    "and word-form emails/numbers are folded to plain forms), then regex detection, "
+    "then named-entity recognition for person names.")
+add_fig("privacy_flow.png",
+        "Privacy filter flow: normalisation, regex detection of structured identifiers, "
+        "spaCy NER for person names, and masked output with per-type counts. The filter "
+        "runs on retrieved snippets and again on the generated answer.",
+        width=16.5 * cm)
 
 # ------------------------------------------------------- 4 experimental setup
 h1("4 Experimental Setup")
@@ -1132,7 +1191,7 @@ add_table("Contribution table — every member must be able to explain any "
            ["Frontend demo, report, slides", "Asfandyar Anait", "All members"]],
           widths=[7 * cm, 4.5 * cm, 5 * cm])
 body("Overall share of work: Arsalan Ahmed Khan (B23F0001AI019) 40%, "
-     "Mian Umar (B23F0001AI041) 30%, Asfandyar Anait (____________) 30%.")
+     "Mian Umar (B23F0001AI041) 30%, Asfandyar Anait (B23F0671AI182) 30%.")
 
 # ------------------------------------------- 10 references & acknowledgements
 h1("10 References and Acknowledgements")

@@ -2,7 +2,7 @@
 
 - **System:** 4 sentiment classifiers + RAG QA over mobile app reviews (COMP-441 CCP)
 - **Group:** Arsalan Ahmed Khan (B23F0001AI019), Mian Umar (B23F0001AI041),
-  Asfandyar Anait (____________) — BS Artificial Intelligence, 7th Semester
+  Asfandyar Anait (B23F0671AI182) — BS Artificial Intelligence, 7th Semester
 - **Intended use:** aggregate sentiment and aspect-level Q&A over mobile app
   reviews for app teams; teaching/demo. Human reviewer stays in the loop.
 - **Not intended for:** scoring people/groups; automated moderation without

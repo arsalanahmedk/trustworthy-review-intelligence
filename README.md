@@ -7,7 +7,7 @@ faithfulness.
 Instructor: Dr. Arslan Ali Raza · Fall 2026 (BSAI / BSCS)
 
 Group (BS Artificial Intelligence, 7th Semester): Arsalan Ahmed Khan
-(B23F0001AI019), Mian Umar (B23F0001AI041), Asfandyar Anait (____________).
+(B23F0001AI019), Mian Umar (B23F0001AI041), Asfandyar Anait (B23F0671AI182).
 
 **Live demo:** https://arsalanahmedk.github.io/trustworthy-review-intelligence/
 

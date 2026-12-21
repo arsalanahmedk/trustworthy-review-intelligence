@@ -43,7 +43,7 @@ slide("Trustworthy Review Intelligence", [
     "COMP-441 Natural Language Processing — Complex Computing Problem",
     "Sentiment analysis + retrieval-augmented QA over mobile app reviews",
     "Instructor: Dr. Arslan Ali Raza · Fall 2026",
-    "Group: Arsalan Ahmed Khan (B23F0001AI019) · Mian Umar (B23F0001AI041) · Asfandyar Anait (____________)",
+    "Group: Arsalan Ahmed Khan (B23F0001AI019) · Mian Umar (B23F0001AI041) · Asfandyar Anait (B23F0671AI182)",
 ], dark=True)
 slide("The problem", [
     "Thousands of reviews, nobody can read them all",
