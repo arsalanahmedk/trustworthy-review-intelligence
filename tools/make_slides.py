@@ -244,7 +244,15 @@ def text(s, x, y, w, h, runs, size=20, bold=False, color=WHITE, align=PP_ALIGN.L
                     e = rPr.find(qn(tag))
                     if e is not None:
                         rPr.remove(e)
-                rPr.append(etree.fromstring(grad_xml(ov['grad'], ang=0)))
+                # OOXML CT_TextCharacterProperties order: fill BEFORE latin/ea/cs.
+                # Appending gradFill after a:latin makes PowerPoint reject the
+                # whole file ("can't read") though LibreOffice tolerates it.
+                grad = etree.fromstring(grad_xml(ov['grad'], ang=0))
+                latin = rPr.find(qn('a:latin'))
+                if latin is not None:
+                    latin.addprevious(grad)
+                else:
+                    rPr.append(grad)
     if anim:
         anim_targets[-1].append(tb.shape_id)
     if name:
@@ -857,6 +865,25 @@ def add_entrances(slide_el, shape_ids):
 for i, s in enumerate(prs.slides):
     add_entrances(s._element, anim_targets[i][:14])
     add_transition(s._element, morph=(i in MORPH_SLIDES))
+
+# Safety sweep: enforce OOXML child-element order PowerPoint is strict about.
+_RPR_ORDER = ['ln', 'noFill', 'solidFill', 'gradFill', 'blipFill', 'pattFill',
+              'grpFill', 'effectLst', 'effectDag', 'highlight', 'uLnTx', 'uLn',
+              'uFillTx', 'uFill', 'latin', 'ea', 'cs', 'sym', 'hlinkClick',
+              'hlinkMouseOver', 'rtl', 'extLst']
+for s in prs.slides:
+    for tag in ('a:rPr', 'a:defRPr', 'a:endParaRPr'):
+        for el in s._element.iter(qn(tag)):
+            kids = list(el)
+            kids_sorted = sorted(
+                kids, key=lambda c: _RPR_ORDER.index(
+                    etree.QName(c).localname)
+                if etree.QName(c).localname in _RPR_ORDER else 99)
+            if kids != kids_sorted:
+                for c in kids:
+                    el.remove(c)
+                for c in kids_sorted:
+                    el.append(c)
 
 import os
 out = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),
