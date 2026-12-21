@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Build COMP-441 TRI presentation to approved style guide
 (~/workspace/custom-skills/presentation-design/SKILL.md, trained 2026-12-21).
-Cobalt->azure->cyan on deep navy / off-white. No purple. Morph + fade entrances via XML.
-Numbers: outputs/results.json (verified 2026-12-21)."""
+Polish pass 2026-12-21 evening: layered aurora backgrounds, glass cards with
+gradient borders, gradient numerals, drawn glyph icons, orbit rings, dot
+grids, progress footer. Cobalt->azure->cyan, no purple. Morph + fade
+entrances via XML. Numbers: outputs/results.json (verified 2026-12-21)."""
 from pptx import Presentation
 from pptx.util import Inches, Pt
 from pptx.dml.color import RGBColor
@@ -11,18 +13,22 @@ from pptx.enum.shapes import MSO_SHAPE
 from pptx.oxml.ns import qn
 from lxml import etree
 
-NAVY = RGBColor(0x0F, 0x1A, 0x38)
+NAVY = RGBColor(0x0B, 0x14, 0x30)
+NAVY2 = RGBColor(0x0F, 0x1A, 0x38)
 COBALT = RGBColor(0x1D, 0x4E, 0xD8)
 AZURE = RGBColor(0x0E, 0xA5, 0xE9)
 CYAN = RGBColor(0x22, 0xD3, 0xEE)
-OFF = RGBColor(0xF8, 0xFA, 0xFC)
+ICE = RGBColor(0xA5, 0xF3, 0xFC)
+OFF = RGBColor(0xF6, 0xF9, 0xFD)
 WHITE = RGBColor(0xFF, 0xFF, 0xFF)
-INK = RGBColor(0x14, 0x24, 0x4A)
-MUTE = RGBColor(0x5B, 0x6B, 0x8C)
-MUTE_D = RGBColor(0xA9, 0xBE, 0xE8)
+INK = RGBColor(0x12, 0x20, 0x42)
+MUTE = RGBColor(0x52, 0x63, 0x85)
+MUTE_D = RGBColor(0xB4, 0xC6, 0xEC)
+LINE_L = RGBColor(0xD7, 0xE5, 0xF7)
 DISPLAY = "Arial"
 BODY = "Arial"
 W, H = 13.333, 7.5
+TOTAL = 13
 
 prs = Presentation()
 prs.slide_width, prs.slide_height = Inches(W), Inches(H)
@@ -36,27 +42,89 @@ def slide():
     return s
 
 
+def _alpha_el(clr, pct):
+    a = etree.SubElement(clr, qn('a:alpha'))
+    a.set('val', str(int(pct * 1000)))
+
+
 def _set_alpha(fill, pct):
     sf = fill._xPr.find(qn('a:solidFill'))
     if sf is None:
         return
     clr = sf.find(qn('a:srgbClr'))
-    if clr is None:
-        return
-    a = etree.SubElement(clr, qn('a:alpha'))
-    a.set('val', str(int(pct * 1000)))
+    if clr is not None:
+        _alpha_el(clr, pct)
 
 
-def _add_shadow(sp):
+def _shadow(sp, blur=110000, dist=42000, alpha=30000):
     el = etree.fromstring(
         '<a:effectLst xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">'
-        '<a:outerShdw blurRad="90000" dist="38100" dir="5400000" rotWithShape="0">'
-        '<a:srgbClr val="0F1A38"><a:alpha val="28000"/></a:srgbClr></a:outerShdw></a:effectLst>')
+        f'<a:outerShdw blurRad="{blur}" dist="{dist}" dir="5400000" rotWithShape="0">'
+        f'<a:srgbClr val="0B1430"><a:alpha val="{alpha}"/></a:srgbClr></a:outerShdw></a:effectLst>')
     sp._element.spPr.append(el)
 
 
+def _glow(sp, color="22D3EE", rad=90000, alpha=55000):
+    el = etree.fromstring(
+        '<a:effectLst xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">'
+        f'<a:glow rad="{rad}"><a:srgbClr val="{color}"><a:alpha val="{alpha}"/>'
+        '</a:srgbClr></a:glow></a:effectLst>')
+    sp._element.spPr.append(el)
+
+
+def grad_xml(stops, ang=8100000):
+    """stops: list of (pos0-100000, hex, alphaPct|None)"""
+    gs = ""
+    for pos, hexv, a in stops:
+        alpha = f'<a:alpha val="{int(a * 1000)}"/>' if a is not None else ""
+        gs += f'<a:gs pos="{pos}"><a:srgbClr val="{hexv}">{alpha}</a:srgbClr></a:gs>'
+    return (f'<a:gradFill xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" '
+            f'rotWithShape="1"><a:gsLst>{gs}</a:gsLst>'
+            f'<a:lin ang="{ang}" scaled="1"/></a:gradFill>')
+
+
+def set_grad_fill(sp, stops, ang=8100000):
+    spPr = sp._element.spPr
+    for tag in ('a:noFill', 'a:solidFill', 'a:gradFill'):
+        e = spPr.find(qn(tag))
+        if e is not None:
+            spPr.remove(e)
+    grad = etree.fromstring(grad_xml(stops, ang))
+    ln = spPr.find(qn('a:ln'))
+    if ln is not None:
+        ln.addprevious(grad)
+    else:
+        # insert after prstGeom/custGeom
+        geom = spPr.find(qn('a:prstGeom'))
+        if geom is not None:
+            geom.addnext(grad)
+        else:
+            spPr.append(grad)
+
+
+def set_grad_line(sp, stops, w_pt=1.25, ang=2700000):
+    spPr = sp._element.spPr
+    old = spPr.find(qn('a:ln'))
+    if old is not None:
+        spPr.remove(old)
+    gs = ""
+    for pos, hexv, a in stops:
+        alpha = f'<a:alpha val="{int(a * 1000)}"/>' if a is not None else ""
+        gs += f'<a:gs pos="{pos}"><a:srgbClr val="{hexv}">{alpha}</a:srgbClr></a:gs>'
+    ln = etree.fromstring(
+        f'<a:ln xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" '
+        f'w="{int(w_pt * 12700)}"><a:gradFill rotWithShape="1"><a:gsLst>{gs}</a:gsLst>'
+        f'<a:lin ang="{ang}" scaled="1"/></a:gradFill></a:ln>')
+    # a:ln goes after fill elements, before effectLst
+    eff = spPr.find(qn('a:effectLst'))
+    if eff is not None:
+        eff.addprevious(ln)
+    else:
+        spPr.append(ln)
+
+
 def rect(s, x, y, w, h, color=None, line=None, line_w=1.0, shape=MSO_SHAPE.RECTANGLE,
-         alpha=None, shadow=False, radius=None):
+         alpha=None, shadow=False, radius=None, name=None, rot=None):
     sp = s.shapes.add_shape(shape, Inches(x), Inches(y), Inches(w), Inches(h))
     if radius is not None and shape == MSO_SHAPE.ROUNDED_RECTANGLE:
         try:
@@ -75,40 +143,79 @@ def rect(s, x, y, w, h, color=None, line=None, line_w=1.0, shape=MSO_SHAPE.RECTA
         sp.line.color.rgb = line; sp.line.width = Pt(line_w)
     sp.shadow.inherit = False
     if shadow:
-        _add_shadow(sp)
+        _shadow(sp)
+    if name:
+        sp.name = name
+    if rot is not None:
+        sp.rotation = rot
     return sp
 
 
-def grad_bg(s, c1="0F1A38", c2="1D4ED8", c3="0EA5E9"):
-    sp = rect(s, 0, 0, W, H, NAVY)
-    spPr = sp._element.spPr
-    for tag in ('a:noFill', 'a:solidFill'):
-        e = spPr.find(qn(tag))
-        if e is not None:
-            spPr.remove(e)
-    grad = etree.fromstring(
-        f'<a:gradFill xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" rotWithShape="1">'
-        f'<a:gsLst>'
-        f'<a:gs pos="0"><a:srgbClr val="{c1}"/></a:gs>'
-        f'<a:gs pos="62000"><a:srgbClr val="{c2}"/></a:gs>'
-        f'<a:gs pos="100000"><a:srgbClr val="{c3}"/></a:gs>'
-        f'</a:gsLst><a:lin ang="8100000" scaled="1"/></a:gradFill>')
-    ln = spPr.find(qn('a:ln'))
-    if ln is not None:
-        ln.addprevious(grad)
-    else:
-        spPr.append(grad)
+def grad_rect(s, x, y, w, h, stops, ang=8100000, shape=MSO_SHAPE.RECTANGLE,
+              radius=None, shadow=False, name=None):
+    sp = rect(s, x, y, w, h, NAVY, shape=shape, radius=radius, shadow=shadow, name=name)
+    set_grad_fill(sp, stops, ang)
     return sp
 
 
-def orbs(s):
-    for (x, y, d, c, a) in [(-1.6, -2.2, 5.2, AZURE, 16), (10.6, 4.6, 4.6, CYAN, 14),
-                            (11.4, -1.4, 3.0, COBALT, 22), (-0.9, 5.6, 2.6, CYAN, 12)]:
-        rect(s, x, y, d, d, c, shape=MSO_SHAPE.OVAL, alpha=a)
+# ---------- backgrounds ----------
+def dark_bg(s, variant=0):
+    grad_rect(s, 0, 0, W, H,
+              [(0, "0B1430", None), (48000, "12255C", None),
+               (82000, "1D4ED8", None), (100000, "0B6FA4", None)],
+              ang=3000000 + variant * 900000)
+    # aurora glow orbs: layered translucent circles
+    orbs = [(-2.4, -3.0, 7.0, AZURE), (10.2, 4.2, 6.2, CYAN),
+            (11.6, -2.0, 4.4, COBALT), (-1.4, 5.4, 3.6, CYAN)]
+    if variant % 2:
+        orbs = [(9.8, -3.2, 7.2, AZURE), (-2.6, 4.0, 6.0, CYAN),
+                (-1.8, -1.8, 4.2, COBALT), (11.8, 5.2, 3.4, CYAN)]
+    for (x, y, d, c) in orbs:
+        for scale, a in [(1.0, 7), (0.72, 10), (0.45, 14)]:
+            dd = d * scale
+            rect(s, x + (d - dd) / 2, y + (d - dd) / 2, dd, dd, c,
+                 shape=MSO_SHAPE.OVAL, alpha=a)
+    # orbit rings + dots, top-right
+    cx, cy = (11.9, 0.9) if variant % 2 == 0 else (1.1, 6.9)
+    for r, a in [(1.15, 34), (1.7, 22), (2.3, 13)]:
+        ring = rect(s, cx - r, cy - r, 2 * r, 2 * r, None,
+                    line=CYAN, line_w=1.0, shape=MSO_SHAPE.OVAL)
+        _set_alpha(ring.line.fill, a) if False else None
+        ln = ring._element.spPr.find(qn('a:ln'))
+        clr = ln.find(qn('a:solidFill')).find(qn('a:srgbClr'))
+        _alpha_el(clr, a)
+    for (dx, dy, d) in [(1.15, 0, 0.13), (-0.85, 1.47, 0.10), (0.4, -2.26, 0.09)]:
+        dot = rect(s, cx + dx - d / 2, cy + dy - d / 2, d, d, CYAN,
+                   shape=MSO_SHAPE.OVAL, alpha=85)
+        _glow(dot, rad=60000, alpha=60000)
+    dot_grid(s, 0.55, 6.55, cols=9, rows=3, color=CYAN, alpha=26)
 
 
+def light_bg(s):
+    rect(s, 0, 0, W, H, OFF)
+    # soft azure wash top-right + cyan wash bottom-left
+    for (x, y, d, c) in [(10.4, -3.4, 6.4, AZURE), (-2.8, 4.6, 5.6, CYAN)]:
+        for scale, a in [(1.0, 6), (0.68, 9), (0.42, 12)]:
+            dd = d * scale
+            rect(s, x + (d - dd) / 2, y + (d - dd) / 2, dd, dd, c,
+                 shape=MSO_SHAPE.OVAL, alpha=a)
+    # gradient top rule
+    grad_rect(s, 0, 0, W, 0.07,
+              [(0, "1D4ED8", None), (55000, "0EA5E9", None), (100000, "22D3EE", None)],
+              ang=0)
+    dot_grid(s, 11.55, 0.42, cols=7, rows=4, color=AZURE, alpha=30)
+
+
+def dot_grid(s, x, y, cols, rows, color, alpha, gap=0.21, d=0.045):
+    for r in range(rows):
+        for c in range(cols):
+            rect(s, x + c * gap, y + r * gap, d, d, color,
+                 shape=MSO_SHAPE.OVAL, alpha=alpha)
+
+
+# ---------- text ----------
 def text(s, x, y, w, h, runs, size=20, bold=False, color=WHITE, align=PP_ALIGN.LEFT,
-         font=BODY, leading=1.15, anchor=MSO_ANCHOR.TOP, anim=True):
+         font=BODY, leading=1.15, anchor=MSO_ANCHOR.TOP, anim=True, name=None):
     tb = s.shapes.add_textbox(Inches(x), Inches(y), Inches(w), Inches(h))
     tf = tb.text_frame
     tf.word_wrap = True
@@ -131,123 +238,287 @@ def text(s, x, y, w, h, runs, size=20, bold=False, color=WHITE, align=PP_ALIGN.L
             f.color.rgb = ov.get('color', color)
             if ov.get('spacing'):
                 r._r.get_or_add_rPr().set('spc', str(ov['spacing']))
+            if ov.get('grad'):
+                rPr = r._r.get_or_add_rPr()
+                for tag in ('a:solidFill', 'a:gradFill'):
+                    e = rPr.find(qn(tag))
+                    if e is not None:
+                        rPr.remove(e)
+                rPr.append(etree.fromstring(grad_xml(ov['grad'], ang=0)))
     if anim:
         anim_targets[-1].append(tb.shape_id)
+    if name:
+        tb.name = name
     return tb
 
 
-def kicker(s, txt, x=0.6, y=0.5, color=AZURE):
-    return text(s, x, y, 9, 0.4, [[(txt.upper(), {'spacing': 300})]],
-                size=13, bold=True, color=color)
+GRAD_TXT = [(0, "7DD3FC", None), (55000, "22D3EE", None), (100000, "A5F3FC", None)]
+GRAD_TXT_D = [(0, "1D4ED8", None), (60000, "0EA5E9", None), (100000, "0891B2", None)]
 
 
-def heading(s, txt, y=0.92, color=INK, size=38, x=0.6, w=12.1):
-    return text(s, x, y, w, 1.1, txt, size=size, bold=True, color=color, font=DISPLAY, leading=1.05)
+def kicker(s, txt, x=0.62, y=0.52, dark=False):
+    grad_rect(s, x, y + 0.05, 0.42, 0.09,
+              [(0, "1D4ED8", None), (100000, "22D3EE", None)], ang=0,
+              shape=MSO_SHAPE.ROUNDED_RECTANGLE, radius=0.5)
+    return text(s, x + 0.58, y - 0.06, 9.5, 0.4,
+                [[(txt.upper(), {'spacing': 320})]],
+                size=12.5, bold=True, color=CYAN if dark else AZURE)
+
+
+def heading(s, runs, y=0.94, size=39, x=0.6, w=12.15, dark=False):
+    if isinstance(runs, str):
+        runs = [[(runs, {})]]
+    return text(s, x, y, w, 1.25, runs, size=size, bold=True,
+                color=WHITE if dark else INK, font=DISPLAY, leading=1.04)
 
 
 def footer(s, n, dark=False):
-    text(s, 12.35, 7.02, 0.5, 0.3, str(n), size=11, color=MUTE_D if dark else MUTE,
-         align=PP_ALIGN.RIGHT, anim=False)
-    text(s, 0.6, 7.02, 6, 0.3, "Trustworthy Review Intelligence · COMP-441",
-         size=11, color=MUTE_D if dark else MUTE, anim=False)
+    c = MUTE_D if dark else MUTE
+    text(s, 0.6, 7.08, 6, 0.3, "Trustworthy Review Intelligence · COMP-441",
+         size=10.5, color=c, anim=False)
+    # progress track + fill
+    rect(s, 9.3, 7.16, 2.9, 0.055, CYAN if dark else LINE_L,
+         shape=MSO_SHAPE.ROUNDED_RECTANGLE, radius=0.5, alpha=28 if dark else None)
+    grad_rect(s, 9.3, 7.16, 2.9 * n / TOTAL, 0.055,
+              [(0, "1D4ED8", None), (100000, "22D3EE", None)], ang=0,
+              shape=MSO_SHAPE.ROUNDED_RECTANGLE, radius=0.5)
+    text(s, 12.32, 7.02, 0.45, 0.3, f"{n:02d}", size=11.5, bold=True,
+         color=CYAN if dark else AZURE, align=PP_ALIGN.RIGHT, anim=False)
 
 
-def card(s, x, y, w, h, dark=False):
-    c = rect(s, x, y, w, h, WHITE, line=CYAN if dark else RGBColor(0xD9, 0xE6, 0xF5),
-             line_w=1.0, shape=MSO_SHAPE.ROUNDED_RECTANGLE,
-             alpha=12 if dark else None, shadow=not dark, radius=0.07)
+# ---------- cards / chips ----------
+def glass_card(s, x, y, w, h, dark=False, radius=0.075, name=None):
+    if dark:
+        c = rect(s, x, y, w, h, WHITE, shape=MSO_SHAPE.ROUNDED_RECTANGLE,
+                 alpha=10, radius=radius, name=name)
+        set_grad_line(c, [(0, "7DD3FC", 85), (55000, "22D3EE", 45),
+                          (100000, "1D4ED8", 30)], w_pt=1.3)
+        _shadow(c, blur=140000, dist=50000, alpha=34000)
+        # inner top highlight
+        rect(s, x + 0.18, y + 0.07, w - 0.36, 0.035, WHITE,
+             shape=MSO_SHAPE.ROUNDED_RECTANGLE, radius=0.5, alpha=34)
+    else:
+        c = rect(s, x, y, w, h, WHITE, shape=MSO_SHAPE.ROUNDED_RECTANGLE,
+                 radius=radius, name=name)
+        set_grad_line(c, [(0, "BAE6FD", 100), (100000, "D7E5F7", 100)], w_pt=1.1)
+        _shadow(c, blur=100000, dist=38000, alpha=20000)
+        rect(s, x + 0.18, y + 0.07, w - 0.36, 0.03, AZURE,
+             shape=MSO_SHAPE.ROUNDED_RECTANGLE, radius=0.5, alpha=16)
     anim_targets[-1].append(c.shape_id)
     return c
 
 
-def chip(s, x, y, w, label, big):
-    c = rect(s, x, y, w, 1.05, WHITE, line=CYAN, line_w=1.0,
-             shape=MSO_SHAPE.ROUNDED_RECTANGLE, alpha=14, radius=0.16)
+def chip(s, x, y, w, label, big, name=None):
+    c = rect(s, x, y, w, 1.08, WHITE, shape=MSO_SHAPE.ROUNDED_RECTANGLE,
+             alpha=13, radius=0.17, name=name)
+    set_grad_line(c, [(0, "7DD3FC", 90), (100000, "22D3EE", 40)], w_pt=1.2)
+    _glow(c, rad=70000, alpha=32000)
     anim_targets[-1].append(c.shape_id)
-    text(s, x + 0.25, y + 0.13, w - 0.5, 0.5, big, size=26, bold=True, color=WHITE, font=DISPLAY)
-    text(s, x + 0.25, y + 0.62, w - 0.5, 0.35, label, size=12.5, color=MUTE_D)
+    # live dot
+    dot = rect(s, x + w - 0.42, y + 0.2, 0.14, 0.14, CYAN, shape=MSO_SHAPE.OVAL)
+    _glow(dot, rad=55000, alpha=70000)
+    text(s, x + 0.27, y + 0.13, w - 0.55, 0.55,
+         [[(big, {'grad': GRAD_TXT})]], size=27, bold=True, font=DISPLAY)
+    text(s, x + 0.27, y + 0.66, w - 0.5, 0.35, label, size=12, color=MUTE_D)
+
+
+# ---------- drawn glyph icons (shapes only) ----------
+def icon_disc(s, cx, cy, d=0.78, dark=False):
+    disc = grad_rect(s, cx - d / 2, cy - d / 2, d, d,
+                     [(0, "1D4ED8", None), (100000, "0EA5E9", None)], ang=2700000,
+                     shape=MSO_SHAPE.OVAL)
+    _glow(disc, rad=65000, alpha=38000 if dark else 26000)
+    ring = rect(s, cx - d / 2 - 0.09, cy - d / 2 - 0.09, d + 0.18, d + 0.18, None,
+                line=CYAN, line_w=1.0, shape=MSO_SHAPE.OVAL)
+    ln = ring._element.spPr.find(qn('a:ln'))
+    _alpha_el(ln.find(qn('a:solidFill')).find(qn('a:srgbClr')), 45)
+    anim_targets[-1].append(disc.shape_id)
+    return disc
+
+
+def glyph_bars(s, cx, cy):
+    for i, hh in enumerate([0.2, 0.34, 0.48]):
+        rect(s, cx - 0.24 + i * 0.19, cy + 0.24 - hh, 0.13, hh, WHITE,
+             shape=MSO_SHAPE.ROUNDED_RECTANGLE, radius=0.35)
+
+
+def glyph_chat(s, cx, cy):
+    rect(s, cx - 0.27, cy - 0.24, 0.54, 0.4, WHITE,
+         shape=MSO_SHAPE.ROUNDED_RECTANGLE, radius=0.32)
+    rect(s, cx - 0.16, cy + 0.1, 0.2, 0.2, WHITE,
+         shape=MSO_SHAPE.ISOSCELES_TRIANGLE, rot=180)
+    for i in range(3):
+        rect(s, cx - 0.16 + i * 0.16, cy - 0.09, 0.085, 0.085, COBALT,
+             shape=MSO_SHAPE.OVAL)
+
+
+def glyph_shield(s, cx, cy):
+    from pptx.util import Emu
+    fb = s.shapes.build_freeform(Emu(int((cx - 0.24) * 914400)),
+                                 Emu(int((cy - 0.3) * 914400)), scale=1.0)
+    pts = [(cx + 0.24, cy - 0.3), (cx + 0.24, cy + 0.02), (cx, cy + 0.34),
+           (cx - 0.24, cy + 0.02)]
+    fb.add_line_segments([(Emu(int(px * 914400)), Emu(int(py * 914400)))
+                          for px, py in pts], close=True)
+    sp = fb.convert_to_shape()
+    sp.fill.solid(); sp.fill.fore_color.rgb = WHITE
+    sp.line.fill.background(); sp.shadow.inherit = False
+    # check mark
+    rect(s, cx - 0.13, cy - 0.02, 0.2, 0.07, COBALT,
+         shape=MSO_SHAPE.ROUNDED_RECTANGLE, radius=0.5, rot=45)
+    rect(s, cx - 0.04, cy - 0.13, 0.3, 0.07, COBALT,
+         shape=MSO_SHAPE.ROUNDED_RECTANGLE, radius=0.5, rot=-50)
+
+
+def glyph_layers(s, cx, cy):
+    for i, a in enumerate([100, 65, 38]):
+        rect(s, cx - 0.26, cy - 0.2 + i * 0.17, 0.52, 0.3, WHITE,
+             shape=MSO_SHAPE.DIAMOND, alpha=a)
+
+
+def glyph_star(s, cx, cy):
+    rect(s, cx - 0.27, cy - 0.26, 0.54, 0.52, WHITE, shape=MSO_SHAPE.STAR_5_POINT)
+
+
+def glyph_alert(s, cx, cy):
+    rect(s, cx - 0.28, cy - 0.26, 0.56, 0.52, WHITE,
+         shape=MSO_SHAPE.ISOSCELES_TRIANGLE)
+    rect(s, cx - 0.035, cy - 0.08, 0.07, 0.2, COBALT,
+         shape=MSO_SHAPE.ROUNDED_RECTANGLE, radius=0.5)
+    rect(s, cx - 0.04, cy + 0.16, 0.08, 0.08, COBALT, shape=MSO_SHAPE.OVAL)
 
 
 # 1 Title
-s = slide(); grad_bg(s); orbs(s)
-kicker(s, "COMP-441 · Natural Language Processing · CCP", y=0.65, color=CYAN)
-text(s, 0.6, 1.25, 9.6, 2.6, ["Trustworthy", "Review Intelligence"],
-     size=60, bold=True, font=DISPLAY, leading=1.02)
-text(s, 0.6, 3.95, 8.6, 0.6, "Sentiment + evidence-based answers on mobile app reviews",
+s = slide(); dark_bg(s, 0)
+kicker(s, "COMP-441 · Natural Language Processing · CCP", y=0.68, dark=True)
+text(s, 0.6, 1.22, 9.7, 2.7,
+     [[("Trustworthy", {})],
+      [("Review ", {}), ("Intelligence", {'grad': GRAD_TXT})]],
+     size=63, bold=True, font=DISPLAY, leading=1.0)
+grad_rect(s, 0.63, 3.62, 1.7, 0.09,
+          [(0, "1D4ED8", None), (100000, "22D3EE", None)], ang=0,
+          shape=MSO_SHAPE.ROUNDED_RECTANGLE, radius=0.5)
+text(s, 0.6, 3.95, 8.7, 0.6,
+     "Sentiment + evidence-based answers on mobile app reviews",
      size=21, color=MUTE_D)
-text(s, 0.6, 5.15, 9.5, 1.4, [
+text(s, 0.6, 5.2, 9.5, 1.4, [
     [("Arsalan Ahmed Khan ", {'bold': True}), ("(B23F0001AI019)", {'color': MUTE_D})],
     [("Mian Umar ", {'bold': True}), ("(B23F0001AI041)   ", {'color': MUTE_D}),
      ("Asfandyar Anait ", {'bold': True}), ("(B23F0671AI182)", {'color': MUTE_D})],
-    [("BS Artificial Intelligence, 7th Semester · PAF-IAST", {'color': MUTE_D, 'size': 15})],
-], size=18, leading=1.35)
-chip(s, 9.55, 1.35, 3.15, "best test accuracy · LSTM", "85.5%")
-chip(s, 9.95, 2.7, 2.75, "balanced app reviews", "4,000")
-chip(s, 9.55, 4.05, 3.15, "live demo · backend connected", "LIVE")
+    [("BS Artificial Intelligence, 7th Semester · PAF-IAST",
+      {'color': MUTE_D, 'size': 15})],
+], size=18, leading=1.4)
+chip(s, 9.5, 1.3, 3.2, "best test accuracy · LSTM", "85.5%", name="!!stat-acc")
+chip(s, 9.95, 2.68, 2.75, "balanced app reviews", "4,000", name="!!stat-data")
+chip(s, 9.5, 4.06, 3.2, "live demo · backend connected", "LIVE", name="!!stat-live")
 footer(s, 1, dark=True)
 
 # 2 Agenda
-s = slide(); rect(s, 0, 0, W, H, OFF)
-kicker(s, "Roadmap"); heading(s, "What we will show")
+s = slide(); light_bg(s)
+kicker(s, "Roadmap")
+heading(s, [[("What we will ", {}), ("show", {'grad': GRAD_TXT_D})]])
 items = [("01", "The problem", "why app reviews need trust"),
          ("02", "Our system", "classify, ask, protect"),
          ("03", "Data + models", "4,000 reviews, four classifiers"),
          ("04", "Results", "accuracy, RAG, privacy, bias"),
          ("05", "Live demo", "working site + backend")]
+# connecting spine
+rect(s, 1.06, 2.5, 0.045, 3.75, AZURE, alpha=30,
+     shape=MSO_SHAPE.ROUNDED_RECTANGLE, radius=0.5)
 for i, (num, t, d) in enumerate(items):
-    y = 2.15 + i * 0.92
-    text(s, 0.7, y, 1.3, 0.7, num, size=34, bold=True, color=AZURE, font=DISPLAY)
-    text(s, 2.1, y + 0.04, 5.2, 0.6, t, size=24, bold=True, color=INK)
-    text(s, 7.0, y + 0.12, 5.4, 0.5, d, size=17, color=MUTE)
+    y = 2.12 + i * 0.94
+    glass_card(s, 1.75, y, 10.95, 0.8, radius=0.16)
+    disc = grad_rect(s, 0.72, y + 0.06, 0.68, 0.68,
+                     [(0, "1D4ED8", None), (100000, "22D3EE", None)], ang=2700000,
+                     shape=MSO_SHAPE.OVAL)
+    _glow(disc, rad=50000, alpha=24000)
+    anim_targets[-1].append(disc.shape_id)
+    text(s, 0.72, y + 0.22, 0.68, 0.4, num, size=17, bold=True, color=WHITE,
+         font=DISPLAY, align=PP_ALIGN.CENTER)
+    text(s, 2.2, y + 0.2, 4.6, 0.5, t, size=23, bold=True, color=INK)
+    text(s, 7.1, y + 0.27, 5.3, 0.45, d, size=16.5, color=MUTE)
 footer(s, 2)
 
 # 3 Problem
-s = slide(); rect(s, 0, 0, W, H, OFF)
-kicker(s, "The problem"); heading(s, "Reviews are everywhere.\nTrust is not.", size=36)
-pains = [("288,065", "Google Play reviews in the corpus — nobody can read them all"),
-         ("Star ratings", "hide the reason: crash, ads, update, or login?"),
-         ("No evidence", "a confident answer can still be wrong — or leak personal data")]
-for i, (big, d) in enumerate(pains):
-    y = 1.95 + i * 1.62
-    card(s, 6.7, y, 6.0, 1.42)
-    rect(s, 6.7, y, 0.14, 1.42, AZURE)
-    text(s, 7.15, y + 0.16, 5.4, 0.55, big, size=25, bold=True, color=COBALT, font=DISPLAY)
-    text(s, 7.15, y + 0.72, 5.35, 0.6, d, size=15.5, color=MUTE, leading=1.15)
-text(s, 0.6, 4.35, 5.6, 1.2, "Accuracy alone does not make a review system trustworthy.",
-     size=20, bold=True, color=INK, leading=1.25)
+s = slide(); light_bg(s)
+kicker(s, "The problem")
+heading(s, [[("Reviews are everywhere.", {})],
+            [("Trust is ", {}), ("not.", {'grad': GRAD_TXT_D})]], size=40)
+text(s, 0.6, 3.3, 5.5, 1.6,
+     [[("Accuracy alone does not make a review system ", {}),
+       ("trustworthy.", {'bold': True, 'color': COBALT})]],
+     size=21, color=INK, leading=1.3)
+grad_rect(s, 0.63, 4.75, 1.3, 0.08,
+          [(0, "1D4ED8", None), (100000, "22D3EE", None)], ang=0,
+          shape=MSO_SHAPE.ROUNDED_RECTANGLE, radius=0.5)
+pains = [(glyph_layers, "288,065", "Google Play reviews in the corpus — nobody can read them all"),
+         (glyph_star, "Star ratings", "hide the reason: crash, ads, update, or login?"),
+         (glyph_alert, "No evidence", "a confident answer can still be wrong — or leak personal data")]
+for i, (glyph, big, d) in enumerate(pains):
+    y = 1.92 + i * 1.64
+    glass_card(s, 6.55, y, 6.18, 1.46)
+    icon_disc(s, 7.28, y + 0.73, d=0.82)
+    glyph(s, 7.28, y + 0.73)
+    text(s, 8.0, y + 0.18, 4.55, 0.55, big, size=25, bold=True, color=COBALT,
+         font=DISPLAY)
+    text(s, 8.0, y + 0.74, 4.5, 0.62, d, size=15, color=MUTE, leading=1.16)
 footer(s, 3)
 
 # 4 Solution
-s = slide(); grad_bg(s); orbs(s)
-kicker(s, "Our solution", color=CYAN)
-text(s, 0.6, 1.05, 12.1, 1.6, "One system, three promises", size=44, bold=True, font=DISPLAY)
-promises = [("CLASSIFY", ["positive or negative,", "with evidence words"]),
-            ("ASK", ["answers cited from real", "reviews — or it abstains"]),
-            ("PROTECT", ["personal data masked", "before anyone sees it"])]
-for i, (t, d) in enumerate(promises):
+s = slide(); dark_bg(s, 1)
+kicker(s, "Our solution", dark=True)
+heading(s, [[("One system, ", {}), ("three promises", {'grad': GRAD_TXT})]],
+        y=1.0, size=46, dark=True)
+promises = [(glyph_bars, "CLASSIFY", ["positive or negative,", "with evidence words"]),
+            (glyph_chat, "ASK", ["answers cited from real", "reviews — or it abstains"]),
+            (glyph_shield, "PROTECT", ["personal data masked", "before anyone sees it"])]
+for i, (glyph, t, d) in enumerate(promises):
     x = 0.6 + i * 4.18
-    card(s, x, 2.75, 3.85, 2.9, dark=True)
-    text(s, x + 0.35, 3.1, 3.2, 0.6, t, size=27, bold=True, color=CYAN, font=DISPLAY)
-    text(s, x + 0.35, 3.95, 3.2, 1.0, d, size=19, color=WHITE, leading=1.3)
-text(s, 0.6, 6.05, 12.1, 0.5, "Every claim in this deck is measured, not promised.",
+    # stacked-card depth behind
+    back = rect(s, x + 0.14, 2.62, 3.85, 3.05, AZURE,
+                shape=MSO_SHAPE.ROUNDED_RECTANGLE, alpha=14, radius=0.075)
+    glass_card(s, x, 2.48, 3.85, 3.05, dark=True)
+    icon_disc(s, x + 0.72, 3.22, d=0.9, dark=True)
+    glyph(s, x + 0.72, 3.22)
+    text(s, x + 0.38, 3.92, 3.2, 0.6, t, size=27, bold=True, font=DISPLAY,
+         color=WHITE)
+    grad_rect(s, x + 0.4, 4.52, 0.85, 0.07,
+              [(0, "1D4ED8", None), (100000, "22D3EE", None)], ang=0,
+              shape=MSO_SHAPE.ROUNDED_RECTANGLE, radius=0.5)
+    text(s, x + 0.38, 4.68, 3.25, 0.9, d, size=17.5, color=MUTE_D, leading=1.28)
+text(s, 0.6, 6.1, 12.1, 0.5,
+     "Every claim in this deck is measured, not promised.",
      size=18, color=MUTE_D)
 footer(s, 4, dark=True)
 
-# 5 Data
-s = slide(); rect(s, 0, 0, W, H, OFF)
-kicker(s, "Data"); heading(s, "288,065 raw reviews to 4,000 we can defend", size=34)
-steps = [("288,065", "AppReviews corpus · 395 apps", 7.4),
-         ("87,830", "after dedupe + English + length filters", 6.1),
-         ("4,000", "balanced · 2,000 negative / 2,000 positive", 4.8),
-         ("3,200 / 400 / 400", "train / validation / test · seed 42", 3.6)]
-for i, (big, d, w) in enumerate(steps):
-    y = 2.25 + i * 1.12
-    bar = rect(s, 0.6, y, w, 0.88, [COBALT, RGBColor(0x25, 0x63, 0xEB), AZURE, CYAN][i],
-               shape=MSO_SHAPE.ROUNDED_RECTANGLE, radius=0.14, shadow=True)
+# 5 Data funnel
+s = slide(); light_bg(s)
+kicker(s, "Data")
+heading(s, [[("288,065 raw reviews to ", {}),
+             ("4,000 we can defend", {'grad': GRAD_TXT_D})]], size=36)
+steps = [("288,065", "AppReviews corpus · 395 apps", 7.55,
+          [(0, "12255C", None), (100000, "1D4ED8", None)]),
+         ("87,830", "after dedupe + English + length filters", 6.25,
+          [(0, "1D4ED8", None), (100000, "2563EB", None)]),
+         ("4,000", "balanced · 2,000 negative / 2,000 positive", 4.95,
+          [(0, "2563EB", None), (100000, "0EA5E9", None)]),
+         ("3,200 / 400 / 400", "train / validation / test · seed 42", 3.7,
+          [(0, "0EA5E9", None), (100000, "22D3EE", None)])]
+for i, (big, d, w, stops) in enumerate(steps):
+    y = 2.28 + i * 1.1
+    bar = grad_rect(s, 0.6, y, w, 0.86, stops, ang=0,
+                    shape=MSO_SHAPE.ROUNDED_RECTANGLE, radius=0.5, shadow=True)
     anim_targets[-1].append(bar.shape_id)
-    text(s, 0.95, y + 0.17, 4.4, 0.55, big, size=25, bold=True, color=WHITE, font=DISPLAY)
-    text(s, 0.6 + w + 0.3, y + 0.26, 12.7 - w, 0.5, d, size=16, color=MUTE)
-text(s, 0.6, 6.55, 12.1, 0.4,
+    # glossy top sheen
+    rect(s, 0.85, y + 0.09, w - 0.5, 0.16, WHITE,
+         shape=MSO_SHAPE.ROUNDED_RECTANGLE, radius=0.5, alpha=22)
+    text(s, 1.0, y + 0.18, 4.6, 0.55, big, size=25, bold=True, color=WHITE,
+         font=DISPLAY)
+    if i < 3:
+        text(s, 0.95, y + 0.8, 0.5, 0.35, "⌄", size=20, bold=True, color=AZURE,
+             align=PP_ALIGN.CENTER, anim=False)
+    text(s, 0.6 + w + 0.32, y + 0.25, 12.65 - w, 0.5, d, size=16, color=MUTE)
+text(s, 0.6, 6.62, 12.1, 0.4,
      "1-2 star negative · 4-5 star positive · 3-star dropped · licence not stated, recorded honestly",
      size=14.5, color=MUTE)
 footer(s, 5)
@@ -255,153 +526,231 @@ footer(s, 5)
 
 # 6-7 How it works (Morph pair)
 def flow_slide(n, highlight):
-    s = slide(); rect(s, 0, 0, W, H, OFF)
-    kicker(s, "How it works"); heading(s, "From review to trusted answer", size=36)
-    nodes = [("Review", "raw text"), ("Clean", "tokenise · stem"), ("Classify", "4 models compared"),
-             ("Retrieve", "evidence reviews"), ("Answer", "cited or abstain")]
+    s = slide(); light_bg(s)
+    kicker(s, "How it works")
+    heading(s, [[("From review to ", {}), ("trusted answer", {'grad': GRAD_TXT_D})]],
+            size=38)
+    nodes = [("Review", "raw text"), ("Clean", "tokenise · stem"),
+             ("Classify", "4 models compared"), ("Retrieve", "evidence reviews"),
+             ("Answer", "cited or abstain")]
+    # connector spine behind nodes
+    grad_rect(s, 1.2, 3.62, 10.9, 0.07,
+              [(0, "1D4ED8", 40), (100000, "22D3EE", 40)], ang=0,
+              shape=MSO_SHAPE.ROUNDED_RECTANGLE, radius=0.5)
     for i, (t, d) in enumerate(nodes):
         x = 0.6 + i * 2.52
         big = (i == highlight)
-        y, h = (2.45, 2.5) if big else (2.85, 1.7)
-        c = rect(s, x, y, 2.25, h, COBALT if big else WHITE,
-                 line=None if big else RGBColor(0xD9, 0xE6, 0xF5),
-                 shape=MSO_SHAPE.ROUNDED_RECTANGLE, radius=0.09, shadow=True)
-        c.name = f"flow-node-{i}"
+        y, h = (2.38, 2.55) if big else (2.82, 1.72)
+        if big:
+            c = grad_rect(s, x, y, 2.25, h,
+                          [(0, "12255C", None), (60000, "1D4ED8", None),
+                           (100000, "0EA5E9", None)], ang=2700000,
+                          shape=MSO_SHAPE.ROUNDED_RECTANGLE, radius=0.09,
+                          shadow=True, name=f"flow-node-{i}")
+            _glow(c, rad=80000, alpha=30000)
+            rect(s, x + 0.16, y + 0.08, 1.93, 0.04, WHITE,
+                 shape=MSO_SHAPE.ROUNDED_RECTANGLE, radius=0.5, alpha=30)
+            # step badge
+            badge = rect(s, x + 0.82, y - 0.3, 0.6, 0.6, CYAN, shape=MSO_SHAPE.OVAL)
+            _glow(badge, rad=55000, alpha=55000)
+            text(s, x + 0.82, y - 0.17, 0.6, 0.4, str(i + 1), size=19, bold=True,
+                 color=NAVY2, font=DISPLAY, align=PP_ALIGN.CENTER, anim=False)
+        else:
+            c = glass_card(s, x, y, 2.25, h, radius=0.09, name=f"flow-node-{i}")
+            text(s, x + 0.2, y + 0.14, 1.85, 0.35, f"0{i + 1}", size=13,
+                 bold=True, color=AZURE, align=PP_ALIGN.CENTER, anim=False)
         anim_targets[-1].append(c.shape_id)
-        tt = text(s, x + 0.2, y + 0.35, 1.9, 0.6, t, size=23 if big else 20, bold=True,
-                  color=WHITE if big else INK, font=DISPLAY, align=PP_ALIGN.CENTER)
-        tt.name = f"flow-title-{i}"
-        td = text(s, x + 0.15, y + (1.15 if big else 0.95), 1.95, 0.6, d, size=14.5,
-                  color=MUTE_D if big else MUTE, align=PP_ALIGN.CENTER)
-        td.name = f"flow-desc-{i}"
+        tt = text(s, x + 0.15, y + (0.52 if big else 0.52), 1.95, 0.6, t,
+                  size=24 if big else 20, bold=True,
+                  color=WHITE if big else INK, font=DISPLAY,
+                  align=PP_ALIGN.CENTER, name=f"flow-title-{i}")
+        td = text(s, x + 0.13, y + (1.3 if big else 1.06), 2.0, 0.6, d, size=14.5,
+                  color=MUTE_D if big else MUTE, align=PP_ALIGN.CENTER,
+                  name=f"flow-desc-{i}")
         if i < 4:
-            text(s, x + 2.22, 3.45, 0.35, 0.5, "›", size=30, bold=True, color=AZURE,
-                 align=PP_ALIGN.CENTER, anim=False)
+            text(s, x + 2.2, 3.42, 0.38, 0.5, "›", size=30, bold=True,
+                 color=AZURE, align=PP_ALIGN.CENTER, anim=False)
     footer(s, n)
     return s
 
 
 s = flow_slide(6, 2)
-text(s, 0.6, 5.6, 12.1, 0.6,
-     "Lexicon · TF-IDF + Naive Bayes · LSTM + Word2Vec · BERT-mini — same split, same test.",
-     size=18, color=MUTE, align=PP_ALIGN.CENTER)
+glass_card(s, 2.35, 5.5, 8.65, 0.92, radius=0.16)
+text(s, 2.6, 5.74, 8.15, 0.55,
+     [[("Lexicon · TF-IDF + Naive Bayes · LSTM + Word2Vec · BERT-mini",
+        {'bold': True, 'color': INK})],
+      [("same split, same test", {'color': MUTE, 'size': 14})]],
+     size=16.5, align=PP_ALIGN.CENTER, leading=1.2)
 
 s = flow_slide(7, 4)
-panel = rect(s, 0.6, 5.35, 12.13, 1.45, WHITE, line=RGBColor(0xD9, 0xE6, 0xF5),
-             shape=MSO_SHAPE.ROUNDED_RECTANGLE, radius=0.1, shadow=True)
-anim_targets[-1].append(panel.shape_id)
+glass_card(s, 0.6, 5.3, 12.13, 1.52)
 models = [("Lexicon", 79.5), ("TF-IDF+NB", 84.5), ("BERT-mini", 85.3), ("LSTM", 85.5)]
 for i, (name, v) in enumerate(models):
-    x = 0.95 + i * 3.0
-    text(s, x, 5.52, 2.7, 0.4, name, size=15, bold=True, color=INK)
-    bg = rect(s, x, 5.98, 2.55, 0.28, RGBColor(0xE2, 0xEC, 0xFA),
-              shape=MSO_SHAPE.ROUNDED_RECTANGLE, radius=0.5)
-    fg = rect(s, x, 5.98, 2.55 * v / 100, 0.28, COBALT if v == 85.5 else AZURE,
-              shape=MSO_SHAPE.ROUNDED_RECTANGLE, radius=0.5)
-    anim_targets[-1] += [bg.shape_id, fg.shape_id]
-    text(s, x, 6.32, 2.7, 0.4, f"{v}%", size=16, bold=True,
-         color=COBALT if v == 85.5 else MUTE)
-text(s, 9.2, 0.5, 3.55, 0.4, "TEST ACCURACY · n=400", size=12, bold=True, color=AZURE,
-     align=PP_ALIGN.RIGHT)
+    x = 0.98 + i * 3.0
+    best = (v == 85.5)
+    text(s, x, 5.48, 2.7, 0.4,
+         [[(name, {'bold': True, 'color': COBALT if best else INK}),
+           ("  ★ best" if best else "", {'color': AZURE, 'size': 13, 'bold': True})]],
+         size=15.5)
+    rect(s, x, 5.94, 2.55, 0.3, RGBColor(0xE2, 0xEC, 0xFA),
+         shape=MSO_SHAPE.ROUNDED_RECTANGLE, radius=0.5)
+    fg = grad_rect(s, x, 5.94, 2.55 * v / 100, 0.3,
+                   [(0, "1D4ED8", None), (100000, "22D3EE", None)] if best
+                   else [(0, "2563EB", None), (100000, "0EA5E9", None)],
+                   ang=0, shape=MSO_SHAPE.ROUNDED_RECTANGLE, radius=0.5)
+    if best:
+        _glow(fg, rad=50000, alpha=40000)
+    anim_targets[-1].append(fg.shape_id)
+    rect(s, x + 0.08, 5.98, 2.55 * v / 100 - 0.16, 0.09, WHITE,
+         shape=MSO_SHAPE.ROUNDED_RECTANGLE, radius=0.5, alpha=30)
+    text(s, x, 6.3, 2.7, 0.4, f"{v}%", size=17, bold=True,
+         color=COBALT if best else MUTE)
+text(s, 9.2, 0.52, 3.55, 0.4, "TEST ACCURACY · n=400", size=12, bold=True,
+     color=AZURE, align=PP_ALIGN.RIGHT)
+
 
 # 8 Results
-s = slide(); grad_bg(s, "0F1A38", "16337A", "0B6FA4"); orbs(s)
-kicker(s, "Results", color=CYAN)
-text(s, 0.6, 0.92, 12.1, 1.0, "Measured on 400 unseen reviews",
-     size=38, bold=True, font=DISPLAY)
-stats = [("85.5%", ["LSTM + Word2Vec", "best classifier"]),
-         ("0.60", ["RAG hit@5", "TF-IDF retriever"]),
-         ("5 / 5", ["correct abstentions", "unanswerable questions"])]
-for i, (big, d) in enumerate(stats):
+s = slide(); dark_bg(s, 0)
+kicker(s, "Results", dark=True)
+heading(s, [[("Measured on ", {}), ("400 unseen reviews", {'grad': GRAD_TXT})]],
+        y=0.94, size=40, dark=True)
+stats = [("85.5%", ["LSTM + Word2Vec", "best classifier"], "!!stat-acc"),
+         ("0.60", ["RAG hit@5", "TF-IDF retriever"], "!!stat-rag"),
+         ("5 / 5", ["correct abstentions", "unanswerable questions"], "!!stat-abs")]
+for i, (big, d, nm) in enumerate(stats):
     x = 0.6 + i * 4.18
-    card(s, x, 2.5, 3.85, 3.1, dark=True)
-    text(s, x + 0.35, 2.95, 3.2, 1.2, big, size=58, bold=True, color=WHITE, font=DISPLAY)
-    text(s, x + 0.35, 4.35, 3.2, 1.0, d, size=17, color=MUTE_D, leading=1.3)
-text(s, 0.6, 6.1, 12.1, 0.5,
-     "BERT-mini 85.3% · Naive Bayes 84.5% · Lexicon 79.5% — deep learning wins, barely.",
+    back = rect(s, x + 0.14, 2.66, 3.85, 3.05, AZURE,
+                shape=MSO_SHAPE.ROUNDED_RECTANGLE, alpha=14, radius=0.075)
+    glass_card(s, x, 2.52, 3.85, 3.05, dark=True, name=nm)
+    dot = rect(s, x + 3.28, 2.82, 0.15, 0.15, CYAN, shape=MSO_SHAPE.OVAL)
+    _glow(dot, rad=55000, alpha=65000)
+    text(s, x + 0.38, 3.0, 3.3, 1.25, [[(big, {'grad': GRAD_TXT})]],
+         size=62, bold=True, font=DISPLAY)
+    grad_rect(s, x + 0.42, 4.28, 0.85, 0.07,
+              [(0, "1D4ED8", None), (100000, "22D3EE", None)], ang=0,
+              shape=MSO_SHAPE.ROUNDED_RECTANGLE, radius=0.5)
+    text(s, x + 0.38, 4.52, 3.25, 0.9, d, size=17, color=MUTE_D, leading=1.3)
+text(s, 0.6, 6.12, 12.1, 0.5,
+     [[("BERT-mini 85.3% · Naive Bayes 84.5% · Lexicon 79.5% — ", {}),
+       ("deep learning wins, barely.", {'bold': True, 'color': WHITE})]],
      size=17, color=MUTE_D)
 footer(s, 8, dark=True)
 
 # 9 Privacy + grounded answers
-s = slide(); rect(s, 0, 0, W, H, OFF)
-kicker(s, "Trust checks"); heading(s, "It protects people, not just scores", size=36)
-card(s, 0.6, 2.2, 5.95, 3.9)
-text(s, 1.0, 2.55, 5.2, 0.6, "Privacy filter", size=25, bold=True, color=COBALT, font=DISPLAY)
-text(s, 1.0, 3.35, 5.3, 1.0, [[("19 / 20", {'size': 44, 'bold': True, 'color': INK, 'font': DISPLAY}),
-                               ("  planted identifiers caught", {'size': 16, 'color': MUTE})]])
-text(s, 1.0, 4.55, 5.2, 1.2, ["38 / 38 adversarial obfuscation tests pass.",
-                               "Emails, phones, CNIC, cards — even spelled out."],
-     size=16.5, color=MUTE, leading=1.3)
-card(s, 6.8, 2.2, 5.95, 3.9)
-text(s, 7.2, 2.55, 5.2, 0.6, "Grounded answers", size=25, bold=True, color=COBALT, font=DISPLAY)
-text(s, 7.2, 3.35, 5.3, 1.0, [[("0.92", {'size': 44, 'bold': True, 'color': INK, 'font': DISPLAY}),
-                               ("  answer faithfulness", {'size': 16, 'color': MUTE})]])
-text(s, 7.2, 4.55, 5.2, 1.2, ["Every answer cites review IDs.",
-                               "No evidence: it says so, instead of inventing."],
-     size=16.5, color=MUTE, leading=1.3)
+s = slide(); light_bg(s)
+kicker(s, "Trust checks")
+heading(s, [[("It protects people, ", {}), ("not just scores", {'grad': GRAD_TXT_D})]],
+        size=38)
+checks = [(glyph_shield, "Privacy filter", "19 / 20", "planted identifiers caught",
+           ["38 / 38 adversarial obfuscation tests pass.",
+            "Emails, phones, CNIC, cards — even spelled out."]),
+          (glyph_chat, "Grounded answers", "0.92", "answer faithfulness",
+           ["Every answer cites review IDs.",
+            "No evidence: it says so, instead of inventing."])]
+for i, (glyph, title, big, sub, lines) in enumerate(checks):
+    x = 0.6 + i * 6.2
+    glass_card(s, x, 2.18, 5.93, 4.0)
+    icon_disc(s, x + 0.72, 2.92, d=0.9)
+    glyph(s, x + 0.72, 2.92)
+    text(s, x + 1.42, 2.66, 4.3, 0.6, title, size=26, bold=True, color=COBALT,
+         font=DISPLAY)
+    text(s, x + 0.42, 3.62, 5.2, 1.0,
+         [[(big, {'size': 52, 'bold': True, 'font': DISPLAY, 'grad': GRAD_TXT_D}),
+           (f"  {sub}", {'size': 15.5, 'color': MUTE})]])
+    grad_rect(s, x + 0.45, 4.72, 0.85, 0.07,
+              [(0, "1D4ED8", None), (100000, "22D3EE", None)], ang=0,
+              shape=MSO_SHAPE.ROUNDED_RECTANGLE, radius=0.5)
+    text(s, x + 0.42, 4.95, 5.15, 1.1, lines, size=16.5, color=MUTE, leading=1.32)
 footer(s, 9)
 
 # 10 Responsible AI
-s = slide(); rect(s, 0, 0, W, H, OFF)
-kicker(s, "Responsible AI"); heading(s, "Honest about the weak spots", size=36)
+s = slide(); light_bg(s)
+kicker(s, "Responsible AI")
+heading(s, [[("Honest about the ", {}), ("weak spots", {'grad': GRAD_TXT_D})]],
+        size=38)
 rows = [("Bias probe", "max delta 0.090 (nationality) — reported, not hidden"),
         ("Short reviews", "hardest slice — little text, little signal"),
         ("Licence", "dataset licence not stated — raw text stays out of the ZIP"),
         ("Ceiling", "star rating is a noisy label; 85.5% is not 100%")]
 for i, (t, d) in enumerate(rows):
-    y = 2.25 + i * 1.12
-    card(s, 0.6, y, 12.13, 0.92)
-    text(s, 1.0, y + 0.24, 3.1, 0.5, t, size=20, bold=True, color=COBALT)
-    text(s, 4.3, y + 0.27, 8.1, 0.5, d, size=17.5, color=INK)
+    y = 2.22 + i * 1.13
+    glass_card(s, 0.6, y, 12.13, 0.94, radius=0.13)
+    grad_rect(s, 0.6, y, 0.14, 0.94,
+              [(0, "1D4ED8", None), (100000, "22D3EE", None)], ang=2700000,
+              shape=MSO_SHAPE.ROUNDED_RECTANGLE, radius=0.5)
+    text(s, 1.05, y + 0.26, 3.0, 0.5, t, size=20, bold=True, color=COBALT)
+    text(s, 4.25, y + 0.29, 8.15, 0.5, d, size=17.5, color=INK)
 footer(s, 10)
 
 # 11 Live demo
-s = slide(); grad_bg(s); orbs(s)
-kicker(s, "Live demo", color=CYAN)
-text(s, 0.6, 1.0, 12.1, 1.0, "It is working. Right now.", size=44, bold=True, font=DISPLAY)
-card(s, 0.6, 2.35, 12.13, 1.55, dark=True)
-text(s, 1.05, 2.7, 11.3, 0.6, "arsalanahmedk.github.io/trustworthy-review-intelligence",
-     size=27, bold=True, color=WHITE, font=DISPLAY)
-text(s, 1.05, 3.35, 11.3, 0.4, "FastAPI backend on Render · trained model answers live",
+s = slide(); dark_bg(s, 1)
+kicker(s, "Live demo", dark=True)
+heading(s, [[("It is working. ", {}), ("Right now.", {'grad': GRAD_TXT})]],
+        y=0.98, size=46, dark=True)
+glass_card(s, 0.6, 2.32, 12.13, 1.6, dark=True, name="!!stat-live")
+dot = rect(s, 1.08, 2.78, 0.17, 0.17, CYAN, shape=MSO_SHAPE.OVAL)
+_glow(dot, rad=60000, alpha=75000)
+text(s, 1.48, 2.62, 11.0, 0.65,
+     "arsalanahmedk.github.io/trustworthy-review-intelligence",
+     size=28, bold=True, color=WHITE, font=DISPLAY)
+text(s, 1.48, 3.32, 11.0, 0.4,
+     "FastAPI backend on Render · trained model answers live",
      size=16, color=MUTE_D)
 demo = [("84.5%", "Naive Bayes serves live — fast + explainable"),
         ("3 tools", "sentiment · ask · privacy mask"),
         ("Fallback", "browser demo if backend sleeps")]
 for i, (big, d) in enumerate(demo):
     x = 0.6 + i * 4.18
-    text(s, x, 4.5, 3.85, 0.7, big, size=32, bold=True, color=CYAN, font=DISPLAY)
-    text(s, x, 5.3, 3.7, 0.8, d, size=16, color=MUTE_D, leading=1.25)
+    glass_card(s, x, 4.42, 3.85, 1.72, dark=True)
+    text(s, x + 0.35, 4.66, 3.3, 0.7, [[(big, {'grad': GRAD_TXT})]],
+         size=33, bold=True, font=DISPLAY)
+    text(s, x + 0.35, 5.42, 3.3, 0.65, d, size=15.5, color=MUTE_D, leading=1.22)
 footer(s, 11, dark=True)
 
 # 12 Conclusion
-s = slide(); grad_bg(s, "0F1A38", "1D4ED8", "22D3EE"); orbs(s)
-kicker(s, "Conclusion", color=CYAN)
-text(s, 0.6, 0.95, 12.1, 1.3, ["Trust is a measurement,", "not a claim."], size=42,
-     bold=True, font=DISPLAY, leading=1.08)
+s = slide(); dark_bg(s, 0)
+kicker(s, "Conclusion", dark=True)
+text(s, 0.6, 0.98, 12.1, 1.7,
+     [[("Trust is a ", {}), ("measurement,", {'grad': GRAD_TXT})],
+      [("not a claim.", {})]],
+     size=50, bold=True, font=DISPLAY, leading=1.06)
 takes = ["4,000 real app reviews, cleaned and balanced",
          "LSTM 85.5% best — every model honestly compared",
          "Cited answers, abstention, privacy, bias — all tested"]
 for i, t in enumerate(takes):
-    y = 3.35 + i * 0.85
-    d = rect(s, 0.65, y + 0.12, 0.32, 0.32, CYAN, shape=MSO_SHAPE.OVAL)
-    anim_targets[-1].append(d.shape_id)
-    text(s, 1.25, y, 11.4, 0.6, t, size=21, color=WHITE)
-text(s, 0.6, 6.15, 12.1, 0.6, "Thank you — questions welcome.", size=22, bold=True, color=WHITE)
+    y = 3.42 + i * 0.88
+    glass_card(s, 0.6, y, 9.6, 0.72, dark=True, radius=0.18)
+    disc = grad_rect(s, 0.88, y + 0.16, 0.4, 0.4,
+                     [(0, "1D4ED8", None), (100000, "22D3EE", None)], ang=2700000,
+                     shape=MSO_SHAPE.OVAL)
+    _glow(disc, rad=45000, alpha=45000)
+    rect(s, 0.99, y + 0.36, 0.15, 0.055, WHITE,
+         shape=MSO_SHAPE.ROUNDED_RECTANGLE, radius=0.5, rot=45)
+    rect(s, 1.06, y + 0.28, 0.22, 0.055, WHITE,
+         shape=MSO_SHAPE.ROUNDED_RECTANGLE, radius=0.5, rot=-50)
+    text(s, 1.55, y + 0.17, 8.5, 0.5, t, size=19.5, color=WHITE)
+text(s, 0.6, 6.28, 12.1, 0.6,
+     [[("Thank you — ", {'bold': True}), ("questions welcome.", {'color': MUTE_D})]],
+     size=23, color=WHITE)
 footer(s, 12, dark=True)
 
 # 13 Credits
-s = slide(); rect(s, 0, 0, W, H, OFF)
-kicker(s, "Credits"); heading(s, "Sources & attribution", size=34)
-text(s, 0.6, 2.1, 12.1, 4.2, [
-    "Design inspired by SlidesCarnival templates (slidescarnival.com),",
+s = slide(); light_bg(s)
+kicker(s, "Credits")
+heading(s, [[("Sources & ", {}), ("attribution", {'grad': GRAD_TXT_D})]], size=36)
+glass_card(s, 0.6, 2.05, 12.13, 4.35)
+text(s, 1.1, 2.45, 11.2, 3.8, [
+    [("Design inspired by SlidesCarnival templates (slidescarnival.com),",
+      {'color': INK})],
     "used under Creative Commons Attribution 4.0 (CC BY 4.0).",
     "",
-    "Dataset: AppReviews corpus — Ciurumelea et al. (2017), SEAL, University of Zurich,",
+    [("Dataset: AppReviews corpus — Ciurumelea et al. (2017), SEAL, University of Zurich,",
+      {'color': INK})],
     "via Hugging Face sealuzh/app_reviews. Licence not stated on the dataset card;",
     "raw review text is not redistributed in the submission.",
     "",
     "All results measured by the project pipeline (outputs/results.json).",
-], size=17, color=MUTE, leading=1.35)
+], size=17, color=MUTE, leading=1.38)
 footer(s, 13)
 
 # Transitions + entrances via XML
@@ -435,7 +784,7 @@ def add_entrances(slide_el, shape_ids):
         return
     pars = ""
     for i, sid in enumerate(shape_ids):
-        delay = 120 * i
+        delay = 110 * i
         pars += (
             f'<p:par><p:cTn id="{10 + i * 3}" presetID="10" presetClass="entr" presetSubtype="0" '
             f'fill="hold" grpId="0" nodeType="withEffect">'
@@ -474,11 +823,8 @@ for i, s in enumerate(prs.slides):
     add_entrances(s._element, anim_targets[i][:14])
     add_transition(s._element, morph=(i in MORPH_SLIDES))
 
-import os, shutil
+import os
 out = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),
                                     "..", "presentation", "slides.pptx"))
-backup = out.replace("slides.pptx", "slides-old-backup.pptx")
-if os.path.exists(out) and not os.path.exists(backup):
-    shutil.copy(out, backup)
 prs.save(out)
 print("saved", out, os.path.getsize(out), "bytes,", len(prs.slides._sldIdLst), "slides")
