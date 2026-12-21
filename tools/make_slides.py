@@ -56,20 +56,38 @@ def _set_alpha(fill, pct):
         _alpha_el(clr, pct)
 
 
+def _add_effect(sp, inner):
+    """Append an effect into the shape's SINGLE a:effectLst.
+    CT_ShapeProperties allows exactly one effectLst; python-pptx shapes
+    already carry an empty one, and appending a second makes PowerPoint
+    reject the file ('can't read') while LibreOffice tolerates it."""
+    spPr = sp._element.spPr
+    effs = spPr.findall(qn('a:effectLst'))
+    if effs:
+        eff = effs[0]
+        for extra in effs[1:]:
+            for child in list(extra):
+                eff.append(child)
+            spPr.remove(extra)
+    else:
+        eff = etree.fromstring(
+            '<a:effectLst xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"/>')
+        spPr.append(eff)
+    eff.append(etree.fromstring(
+        '<a:wrap xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">'
+        + inner + '</a:wrap>')[0])
+
+
 def _shadow(sp, blur=110000, dist=42000, alpha=30000):
-    el = etree.fromstring(
-        '<a:effectLst xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">'
+    _add_effect(sp,
         f'<a:outerShdw blurRad="{blur}" dist="{dist}" dir="5400000" rotWithShape="0">'
-        f'<a:srgbClr val="0B1430"><a:alpha val="{alpha}"/></a:srgbClr></a:outerShdw></a:effectLst>')
-    sp._element.spPr.append(el)
+        f'<a:srgbClr val="0B1430"><a:alpha val="{alpha}"/></a:srgbClr></a:outerShdw>')
 
 
 def _glow(sp, color="22D3EE", rad=90000, alpha=55000):
-    el = etree.fromstring(
-        '<a:effectLst xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">'
+    _add_effect(sp,
         f'<a:glow rad="{rad}"><a:srgbClr val="{color}"><a:alpha val="{alpha}"/>'
-        '</a:srgbClr></a:glow></a:effectLst>')
-    sp._element.spPr.append(el)
+        '</a:srgbClr></a:glow>')
 
 
 def grad_xml(stops, ang=8100000):
@@ -884,6 +902,16 @@ for s in prs.slides:
                     el.remove(c)
                 for c in kids_sorted:
                     el.append(c)
+
+# Safety sweep 2: exactly one a:effectLst per spPr (PowerPoint rejects dupes).
+for s in prs.slides:
+    for spPr in s._element.iter(qn('p:spPr')):
+        effs = spPr.findall(qn('a:effectLst'))
+        if len(effs) > 1:
+            for extra in effs[1:]:
+                for child in list(extra):
+                    effs[0].append(child)
+                spPr.remove(extra)
 
 import os
 out = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),
